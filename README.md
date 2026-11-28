@@ -48,12 +48,16 @@ already have open: a log, a terminal, the dashboard itself. It shares Moebius's 
 - **Monospace is the voice.** Headings, task names, times, versions and commands are in Geist Mono;
   prose stays in Geist, at a size and measure for reading.
 - **Colour means a state.** Pages are greys: paper in light, graphite in dark, following the system.
-  The only colours are the app's state colours (failed, orphaned, succeeded), on the word that names
-  the state.
+  Outside the screenshots, the only colours are the app's state colours (failed, orphaned,
+  succeeded), on the word that names the state.
+- **The app keeps its own look.** The site's greys and monospace headings are the site's, not the
+  app's. Kanchi itself looks as its users know it: dark by default, with its green, red and blue
+  status pills. The screenshots show it exactly so, never restyled to match the site.
 - **Machine output sits in a near-black pane in both themes:** screenshots, the event log, shell
   sessions. Everything else is flat, square-cornered and ruled with hairlines.
 - **Questions, not steps.** The home page follows what someone on call asks: what is failing, what
-  happened, can I run it again safely, who dealt with it, what if it happens again. Sections are
+  happened, can I run it again safely, who dealt with it, is anything stuck, are the queues keeping
+  up, what if it happens again. Sections are
   compact, several to a screen.
 - **Nothing moves.** No entrance or scroll effects, only colour on hover. The home page ships no script.
 

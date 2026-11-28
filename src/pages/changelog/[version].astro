@@ -1,0 +1,46 @@
+---
+import { render } from "astro:content";
+import Changelog from "../../layouts/Changelog.astro";
+import { allReleases, type Release, releaseDate, releaseHref, releaseSlug } from "../../lib/changelog";
+import { releaseUrl } from "../../lib/links";
+
+export async function getStaticPaths() {
+  const releases = await allReleases();
+  return releases.map((release, i) => ({
+    params: { version: releaseSlug(release) },
+    // The list is newest first: the one after is older.
+    props: { release, newer: releases[i - 1], older: releases[i + 1] },
+  }));
+}
+
+interface Props {
+  release: Release;
+  newer?: Release;
+  older?: Release;
+}
+const { release, newer, older } = Astro.props;
+const { Content } = await render(release);
+const { version, title, description } = release.data;
+---
+
+<Changelog
+  title={`${version ? `Kanchi ${version}: ` : ""}${title} · Changelog`}
+  description={description ?? title}
+  type="article"
+>
+  <div slot="aside" class="release-meta">
+    <a href="/changelog/">← Changelog</a>
+    <span class="version lg:mt-4">{version}</span>
+    <time datetime={release.data.date}>{releaseDate(release)}</time>
+    {version && <a href={releaseUrl(version)}>GitHub release</a>}
+  </div>
+
+  <article class="prose">
+    <h1>{title}</h1>
+    <Content />
+  </article>
+  <nav aria-label="Older and newer release" class="mt-16 flex max-w-[44rem] justify-between gap-6 border-t border-line pt-6 text-sm">
+    {older ? <a href={releaseHref(older)} class="text-muted transition-colors hover:text-fg">← {older.data.version ?? older.data.title}</a> : <span />}
+    {newer ? <a href={releaseHref(newer)} class="text-right text-muted transition-colors hover:text-fg">{newer.data.version ?? newer.data.title} →</a> : <span />}
+  </nav>
+</Changelog>

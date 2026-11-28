@@ -1,0 +1,125 @@
+---
+import { render } from "astro:content";
+import Changelog from "../../layouts/Changelog.astro";
+import { allReleases, releaseDate, releaseHref, releaseSlug } from "../../lib/changelog";
+import { LINKS, releaseUrl } from "../../lib/links";
+
+const [latest, ...earlier] = await allReleases();
+const { Content } = latest ? await render(latest) : { Content: undefined };
+---
+
+<Changelog
+  title="Changelog · Kanchi"
+  description="What changed in each Kanchi release: new features, fixes and upgrade notes, newest first."
+>
+  <div slot="aside" class="release-meta">
+    <a href="/changelog/rss.xml">RSS feed</a>
+    <a href={LINKS.releases}>Releases on GitHub</a>
+  </div>
+
+  <div class="prose">
+    <h1>Changelog</h1>
+    <p>What changed in each Kanchi release, newest first. The newest is in full; the others are one click away.</p>
+  </div>
+
+  {
+    latest && Content && (
+      <article id={releaseSlug(latest)} class="mt-12 max-w-[44rem] border-t border-line pt-10">
+        <p class="release-meta mb-3 flex! flex-wrap gap-x-4 text-sm">
+          <span class="version">{latest.data.version}</span>
+          <time datetime={latest.data.date}>{releaseDate(latest)}</time>
+          {latest.data.version && <a href={releaseUrl(latest.data.version)}>GitHub release</a>}
+        </p>
+        <div class="prose">
+          <h2 class="release-title">
+            <a href={releaseHref(latest)}>{latest.data.title}</a>
+          </h2>
+          <Content />
+        </div>
+      </article>
+    )
+  }
+
+  {
+    earlier.length > 0 && (
+      <section class="mt-16 max-w-[44rem] border-t border-line pt-10" aria-labelledby="earlier">
+        <h2 id="earlier" class="text-xl font-semibold tracking-[-0.02em]">
+          Earlier releases
+        </h2>
+        <ol class="releases mt-4">
+          {earlier.map((release) => (
+            <li id={releaseSlug(release)}>
+              <a href={releaseHref(release)}>
+                <span class="version">{release.data.version}</span>
+                <span class="title">{release.data.title}</span>
+                <time datetime={release.data.date}>{releaseDate(release)}</time>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+</Changelog>
+
+<style>
+  .prose .release-title {
+    margin-top: 0;
+    font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .prose .release-title a {
+    text-decoration: none;
+  }
+  .prose .release-title + :global(p) {
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .releases li + li {
+    border-top: 1px solid var(--line);
+  }
+  .releases a {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 1rem;
+    padding-block: 0.7rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .releases .version {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .releases time {
+    font-size: 0.875rem;
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .releases .title {
+    transition: color 0.15s;
+  }
+  .releases a:hover .title {
+    color: var(--muted);
+  }
+  @media (max-width: 30rem) {
+    .releases a {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+      gap: 0.15rem 0.75rem;
+    }
+    .releases time {
+      grid-column: 2;
+    }
+  }
+</style>
+
+<script is:inline>
+  // The app links to /changelog#<version>; each release now has its own page.
+  if (/^#\d+\.\d+\.\d+$/.test(location.hash)) location.replace(`/changelog/${location.hash.slice(1)}/`);
+</script>

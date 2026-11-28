@@ -24,7 +24,9 @@ Kanchi shows each worker that sends events. When a worker stops before its tasks
 
 Use **All**, **Online** and **Offline** to filter the list. Type in **Filter by name or queue** to find a worker. Click a worker to open its page at `/ui/workers/<host name>`.
 
-**Heartbeat late** means that the worker is online, but Kanchi heard nothing from it for 3 heartbeat intervals, and at least 15 seconds. A Celery worker sends a heartbeat every 2 seconds.
+**Heartbeat late** means that the worker is online, but Kanchi heard nothing from it for 3 heartbeat intervals, and at least 15 seconds. A Celery worker sends a heartbeat every 2 seconds. Kanchi uses the interval that each worker announces, and sends the limit with each worker, so the browser and the server use the same rule.
+
+For an offline worker, the page says since when it is offline: the time of its `worker-offline` event, or the time when Kanchi marked it offline after its heartbeats stopped. The API gives this time as `offline_since`, next to `timestamp`, the last time Kanchi heard from the worker. `GET /api/workers` also gives `heartbeat_late`, Kanchi's verdict. It is empty while Kanchi itself receives no events.
 
 Kanchi asks each worker for its queues when the worker comes online, and every 5 minutes after that. A worker that does not answer shows **unknown**.
 
@@ -57,9 +59,9 @@ When Kanchi reads events again, each worker gets 30 seconds to send a heartbeat 
 
 ## How a task becomes orphaned
 
-When a worker goes offline, Kanchi looks at the tasks of that worker. A task is orphaned when its latest event on that worker is `task-sent`, `task-received` or `task-started`. These are tasks that the worker took but did not finish.
+When a worker goes offline, Kanchi looks at the tasks of that worker. A task is orphaned when its latest event on that worker is `task-received` or `task-started`. These are tasks that the worker took but did not finish. A task whose latest event is `task-sent` belongs to no worker yet, so it is never orphaned.
 
-Kanchi leaves out a started task when a heartbeat of the worker, after the task started, reported no active task. The task ended without an event.
+Kanchi leaves out a started task when a heartbeat of the worker, after the task started, reported no active task. The task ended without an event, and Kanchi shows it as ENDED.
 
 After a `worker-offline` event, Kanchi waits 2 seconds before it marks the tasks. A task that finishes in this time is not orphaned. After 30 seconds without a heartbeat, Kanchi marks the tasks at once.
 
@@ -90,6 +92,6 @@ If your tasks use `acks_late`, the broker can give an unfinished task to another
 Some tasks show as orphaned but are not lost:
 
 - A task that finished while Kanchi was stopped stays RUNNING in Kanchi. When its worker goes offline later, Kanchi marks it as orphaned.
-- A task that raises Celery's `Ignore` sends no final event. Kanchi leaves it out only when a heartbeat showed that the worker had no active task after the task started.
+- A task that raises Celery's `Ignore` sends no final event. Kanchi leaves it out only when a heartbeat showed that the worker had no active task after the task started. Such a task shows as ENDED.
 
 Be careful with a **Retry Task** workflow on **Task Orphaned**. When the task still runs, the retry runs it a second time.

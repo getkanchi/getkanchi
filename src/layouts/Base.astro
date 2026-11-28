@@ -47,7 +47,10 @@ const image = new URL("/og.png", Astro.site ?? SITE.url).href;
     <meta property="og:image" content={image} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Kanchi: see every Celery task, rerun the failed ones." />
+    <meta
+      property="og:image:alt"
+      content="Kanchi: see every Celery task, rerun the failed ones. Under it, a log: a task fails, a worker goes offline and its task is orphaned, and a rerun succeeds."
+    />
     <meta name="twitter:card" content="summary_large_image" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>

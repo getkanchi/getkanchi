@@ -1,157 +1,80 @@
-# Kanchi Website & Documentation
+# Kanchi website
 
-This repository contains the marketing site, documentation, release notes, and website screenshot capture workflow for Kanchi.
+The home page, the documentation and the changelog of [Kanchi](https://github.com/getkanchi/kanchi),
+served at [kanchi.io](https://kanchi.io). Static, built with Astro. No server, no keys, no tracking.
 
-## Quick Start
+## Run it
 
-```bash
-npm install
-npm run dev
+You need Node 22.23.4 or newer (what Astro 7 requires) and pnpm 12 (`packageManager` in `package.json`).
+
+```sh
+pnpm install
+pnpm dev          # http://localhost:4321, hot reload (search needs a build)
+pnpm build        # static files in dist/, then the search index in dist/pagefind/
+pnpm preview      # serves dist/
+pnpm lint         # Biome
+pnpm check        # astro check (types)
 ```
 
-The landing page will be available at [http://localhost:3000](http://localhost:3000)
+## What is where
 
-## Common Commands
+| What                                  | File                                                         |
+| ------------------------------------- | ------------------------------------------------------------ |
+| The home page                         | `src/pages/index.astro`                                      |
+| Its words                             | `src/lib/content.ts` (each claim is what Kanchi 2.1.0 does)  |
+| Links                                 | `src/lib/links.ts`                                           |
+| Site name, address, description       | `src/lib/site.ts`                                            |
+| Colours, type, the buttons, the prose | `src/styles/global.css`                                      |
+| Title, description, preview, canonical| `src/layouts/Base.astro`                                     |
+| The documentation's pages             | `src/content/docs/*.md` (one file per page, at `/docs/…`)    |
+| Their layout, navigation and search   | `src/layouts/Docs.astro`, `src/lib/docs.ts`, `src/components/Search.astro` |
+| Old documentation addresses           | `astro.config.mjs` (`OLD_DOCS`)                              |
+| The release notes                     | `src/content/changelog/<date>.md` (one file per release)     |
+| Their pages and the feed              | `src/pages/changelog/`, `src/lib/changelog.ts`               |
+| Screenshots as windows                | `src/components/Shot.astro`, `src/lib/shots.ts`, `src/assets/shots/` |
+| The motion                            | `src/styles/global.css` (bottom), `src/components/Motion.astro` |
+| The logo mark                         | `src/components/Mark.astro`, `public/favicon.svg`            |
+| The link preview image                | `public/og.png`, drawn by `scripts/og-image.mjs` (`pnpm og`) |
+| Release notes from Kanchi's commits   | `scripts/kanchi-release.mjs`, see `RELEASE.md`               |
+| Screenshots from the real app         | `scripts/capture-kanchi-screenshots.mjs`, `scripts/kanchi-marketing-seed.py` |
 
-```bash
-npm run dev              # Start the website locally
-npm run lint             # Run Biome checks
-npm run build            # Build the production site
-npm run capture:kanchi   # Refresh website screenshots from a local Kanchi app
-npm run release:kanchi   # Generate release notes from Kanchi changes
-```
+## The look
 
-## Kanchi Screenshot Capture
+One colour and its greys, set on `:root` in `global.css`; light and dark follow the visitor's system
+setting, and there is no toggle. There is no accent colour, no icons on cards, no badges or
+gradients. The only colour on a page is inside the product's screenshots. Type is Geist and Geist
+Mono (SIL Open Font License), self-hosted from `@fontsource-variable`.
 
-The website screenshots are generated from the real Kanchi application, not hand-built mockups. The capture command expects this repository and `kanchi` to be siblings:
+Motion is CSS with one small script: the headline's words come in from a blur, and each screenshot
+comes into focus once when 15% of it is in view. Both are off when the visitor asks for less motion.
 
-```text
-/repos/private/
-  getkanchi/
-  kanchi/
-```
+## The documentation
 
-Run:
+Each file in `src/content/docs/` is one page. Its front matter gives the `title`, a one-sentence
+`description`, the part of the navigation (`group`: `Use` or `Run`) and its place in it (`order`).
+`index.md` is `/docs/`; every other file is `/docs/<file name>/`. The page's title comes from the
+front matter, so the Markdown starts with its first paragraph, which is shown as the lead.
 
-```bash
-npm run capture:kanchi
-```
+Code is not coloured (`markdown.syntaxHighlight: false`). Search is
+[Pagefind](https://pagefind.app): `pnpm build` indexes the documentation's text after Astro has
+written `dist/`.
 
-The script will:
+## The changelog
 
-1. Seed a local marketing database in `.capture-workbench/`.
-2. Start the Kanchi FastAPI backend and Nuxt frontend on local ports.
-3. Suppress local dev-only overlays such as Nuxt DevTools.
-4. Capture the product screenshots into `public/images/screenshots/`.
-5. Stop the local Kanchi processes when it is done.
+Each file in `src/content/changelog/` is one release, named by its date, with `title`,
+`description`, `date`, `version` and `tags` in the front matter. `/changelog/` shows the newest in
+full and lists the rest; each release has its own page at `/changelog/<version>/`, and
+`/changelog/rss.xml` is the feed. `RELEASE.md` describes how a new entry is drafted.
 
-Useful options:
+## Screenshots
 
-```bash
-npm run capture:kanchi -- --headed
-npm run capture:kanchi -- --keep-open
-npm run capture:kanchi -- --kanchi-root /path/to/kanchi
-npm run capture:kanchi -- --frontend-port 3001 --backend-port 8766
-```
+Screenshots are the app's own, taken at 2× by `pnpm capture:kanchi`, which seeds a database, starts
+Kanchi from `../kanchi`, and writes `src/assets/shots/<surface>-dark.png` and `-light.png`. The build
+writes them as WebP in up to four widths, and the page shows the one for the visitor's theme. Until a
+light file exists, `Shot.astro` shows the dark one in both themes.
 
-If Playwright cannot launch Chromium, install the browser once:
+## Hosting
 
-```bash
-npx playwright install chromium
-```
-
-## Project Structure
-
-```
-.
-├── src/
-│   ├── app/                    # Next.js App Router
-│   │   ├── layout.tsx         # Root layout with fonts
-│   │   ├── page.tsx           # Home page
-│   │   └── globals.css        # Global styles & Kanchi theme
-│   ├── components/
-│   │   ├── sections/          # Page sections
-│   │   │   ├── hero.tsx
-│   │   │   ├── features.tsx
-│   │   │   ├── screenshots.tsx
-│   │   │   ├── differentiators.tsx
-│   │   │   ├── cta.tsx
-│   │   │   └── footer.tsx
-│   │   └── ui/                # shadcn/ui components
-│   └── lib/
-│       └── utils.ts           # Utility functions
-├── docs/                      # Documentation content
-├── scripts/                   # Release notes and screenshot automation
-└── public/                    # Static assets
-```
-
-## Design System
-
-### Colors
-
-Based on the Kanchi brand palette:
-
-- **Primary**: `hsl(158, 64%, 52%)` - Emerald-turquoise
-- **Success**: `hsl(158, 64%, 52%)`
-- **Error**: `hsl(347, 77%, 60%)`
-- **Warning**: `hsl(45, 85%, 65%)`
-- **Info**: `hsl(199, 89%, 58%)`
-- **Retry**: `hsl(24, 95%, 58%)`
-
-### Typography
-
-- **Display**: Archivo - Headings and emphasis
-- **Body**: Inter - Body text and UI
-- **Mono**: JetBrains Mono - Code and technical content
-
-## Tech Stack
-
-- **Framework**: Next.js 15 with App Router
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS v4
-- **UI Components**: shadcn/ui
-- **Animations**: Framer Motion
-- **Icons**: Lucide React
-- **Documentation**: Fumadocs MDX
-
-## Product Story
-
-The homepage presents Kanchi as a serious Celery operations cockpit:
-
-1. Real-time task and worker visibility.
-2. Orphan detection and rerun recovery.
-3. Reviewable rerun inputs with safe skips.
-4. Durable action history.
-5. Progress reporting for long-running work.
-6. Workflow guardrails and retention controls.
-
-## Design Direction
-
-- Dark-first and operational.
-- Product screenshots over decorative illustration.
-- Dense enough for engineers, polished enough for buyers.
-- Copy that names real failure modes instead of abstract observability claims.
-
-## Documentation
-
-Documentation is compiled into the Next.js app through Fumadocs MDX.
-
-```bash
-npm run dev
-```
-
-Documentation will be available at [http://localhost:3000/docs](http://localhost:3000/docs)
-
-## Deployment
-
-Pushing this repository to `main` deploys the website through the existing hosting setup. Do not change the GitHub workflows for release note or screenshot work; keep the process local and commit the generated site content.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-## License
-
-MIT License - see [LICENSE](LICENSE) for details.
-
-This software is free and open source, licensed under MIT. You are free to use, modify, and distribute it.
+`pnpm build` writes a static site to `dist/`, so any static host works. The live site is on Vercel,
+which builds each push to `main`. Old documentation addresses forward with small HTML pages that
+the build writes, so they work on any host.

@@ -299,7 +299,6 @@ async function captureTheme(browser, baseUrl, theme) {
     await captureActionHistory(page, baseUrl, shot);
     await captureTaskProgress(page, baseUrl, shot);
     await captureWorkflow(page, baseUrl, shot);
-    await captureRetention(page, baseUrl, shot);
   } finally {
     await context.close().catch(() => {});
   }
@@ -363,13 +362,6 @@ async function captureWorkflow(page, baseUrl, shot) {
     .evaluate((element) => element.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(300);
   await page.screenshot({ path: shot("workflow-guardrails") });
-}
-
-async function captureRetention(page, baseUrl, shot) {
-  await goto(page, baseUrl, "/settings/workspace");
-  await page.waitForSelector("text=Data retention");
-  await page.waitForSelector("text=Automatic cleanup");
-  await page.screenshot({ path: shot("retention") });
 }
 
 async function expandIssuePanel(page, title, options = {}) {

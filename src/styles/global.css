@@ -21,7 +21,6 @@
   --failed: hsl(347 77% 40%);
   --orphaned: hsl(39 90% 28%);
   --succeeded: hsl(158 64% 28%);
-  --retried: hsl(24 95% 33%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,7 +37,6 @@
     --failed: hsl(347 77% 64%);
     --orphaned: hsl(45 85% 62%);
     --succeeded: hsl(158 64% 52%);
-    --retried: hsl(24 95% 60%);
   }
 }
 
@@ -51,9 +49,6 @@
   --color-faint: var(--faint);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-failed: var(--failed);
-  --color-orphaned: var(--orphaned);
-  --color-succeeded: var(--succeeded);
   --font-sans:
     "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
@@ -154,30 +149,9 @@
   }
 }
 
-/* A link in running text: an underline that darkens on hover. */
-@utility link {
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: text-decoration-color 0.15s;
-  &:hover {
-    text-decoration-color: currentColor;
-  }
-}
-
-/* A state named in text: the app's colour on the word only. */
+/* A state named in running text: the app's colour on the word only. */
 .state-failed {
   color: var(--failed);
-}
-.state-orphaned {
-  color: var(--orphaned);
-}
-.state-succeeded {
-  color: var(--succeeded);
-}
-.state-retried {
-  color: var(--retried);
 }
 
 /*
@@ -192,7 +166,6 @@
   --failed: hsl(347 77% 64%);
   --orphaned: hsl(45 85% 62%);
   --succeeded: hsl(158 64% 52%);
-  --retried: hsl(24 95% 60%);
   overflow: hidden;
   border-radius: 4px;
   background: #070707;

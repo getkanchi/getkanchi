@@ -34,7 +34,7 @@ For example, `Gateway timed out after 30s for order 4711` becomes `Gateway timed
 
 The culprit has no line number and no leading folders. A deploy that moves the line, or that puts the code in a new release folder, does not make a new issue. Frames from the Python standard library, from installed packages and from Celery itself are not your code.
 
-The **Issues** page says "same task, exception, message and line of code". The rule uses the file and the function, not the line.
+The **Issues** page says the same under its title: "same task, exception, message and the file and function of your code that raised it".
 
 A task that Celery retries sends `task-retried`, not `task-failed`. Only the last attempt that fails is a failure.
 
@@ -51,7 +51,7 @@ At the top, the page shows:
 - **Open issues**, with the number of new issues and of issues that came back in the window.
 - The number of failures in the window, compared with the window before it.
 - A bar chart of the failures over time.
-- The largest cause, when one issue has many of the failures.
+- The largest cause: the issue with the most failures in the window, with its share. The line says **Mostly one cause** when that issue has half of the failures or more, and **Largest cause** otherwise.
 - A line with the state of **Workers**, **Queues**, **Stuck** tasks and **Events**. Each item links to its page.
 
 Use the controls above the list to find an issue:
@@ -65,12 +65,15 @@ Each row shows the exception type, the message, the task, the workers and the qu
 
 | Marker | Meaning |
 | --- | --- |
-| New | Kanchi saw the first failure of this issue in the selected window |
+| New | Kanchi saw the first failure of this open issue in the last hour |
+| New today | Kanchi saw the first failure of this open issue earlier today, in the time zone of your browser. This marker is quieter. |
 | Came back | The issue failed again after someone resolved it |
 | Orphaned | The issue groups orphaned tasks |
 | Resolved, Ignored | The state of the issue, when it is not open |
 
-The list shows new issues first, then the issue with the latest failure. On a young database, most issues show **New**.
+By default, the list shows first what needs a look: issues that are new or that came back in the last hour, then the issues whose failures grow fastest (failures in the window minus failures in the window before), then the issue with the latest failure. Click the header **Failures**, **Since** or **Last seen** to sort by it instead. Click it again, or **What needs a look first** above the list, to go back to the default order.
+
+When no open issue failed in the window, the page says so, and tells you how many open issues last failed before the window.
 
 Press `j` and `k` to move through the list. Press Enter to open an issue.
 

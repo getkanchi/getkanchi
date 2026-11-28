@@ -76,11 +76,13 @@ The status of a queue:
 | Waiting, Draining | Messages wait, and nothing above applies |
 | Empty | Nothing waits |
 
-The first four need attention. **Queues** in the sidebar shows how many. Click **Needs attention** to show only those queues.
+The first four need attention. Kanchi decides this on the server and sends the verdict with each queue, so the **Queues** page, the count next to **Queues** in the sidebar, the home page, the workflows and the metric `kanchi_queues_needing_attention` always agree. Click **Needs attention** to show only those queues.
+
+On a screen narrower than 1280 pixels, the page hides **Unacked**, **Sent** and **Done**, and on a phone some more columns. The queue page shows every number.
 
 Click a queue to see its page. It shows a chart of the depth over the last 30 minutes and the workers that consume the queue. Set `KANCHI_QUEUE_HISTORY_MINUTES` to keep more history in memory.
 
-With an [environment](/docs/environments/), the page shows the queues whose name matches a queue pattern. Worker patterns do not hide queues.
+With an [environment](/docs/environments/), the page shows the queues whose name matches a queue pattern. Worker patterns do not hide queues. The server applies the environment: `GET /api/queues?environment=<id>` answers only those queues, and live depth updates are filtered the same way for each browser.
 
 ## Stuck tasks
 
@@ -99,7 +101,7 @@ Kanchi takes the run times from the last 200 successful runs of the task name.
 A task is not stuck in these cases:
 
 - Its worker is offline. Then the task is orphaned. [Workers and orphans](/docs/workers-and-orphans/) tells you more.
-- A heartbeat of its worker reported no active task after the task started. The task ended without an event, for example after it raised Celery's `Ignore`.
+- A heartbeat of its worker reported no active task after the task started. The task ended without an event, for example after it raised Celery's `Ignore`. Kanchi then gives the task the state ENDED.
 - The worker answered that it does not hold the task.
 - Its latest event is older than 24 hours.
 
@@ -111,11 +113,11 @@ The page has one section for each kind. Each row shows the task, how long it is 
 
 **No longer stuck** shows the tasks that left the list in the last 5 minutes, and why.
 
-With an [environment](/docs/environments/), the page shows the stuck tasks that belong to it.
+With an [environment](/docs/environments/), the page shows the stuck tasks that belong to it, by the same rule as the task list. The server applies it: `GET /api/stuck-tasks?environment=<id>`.
 
 ### When detection pauses
 
-Kanchi does not blame tasks for its own outage. Detection pauses while Kanchi does not read events from the broker, while its event queue is full, or while it writes events too slowly. The list then stays as it was. After Kanchi reads events again, it waits 60 seconds for the events of the gap before it checks again.
+Kanchi does not blame tasks for its own outage. Detection pauses while Kanchi does not read events from the broker, while its event queue is full, or while it writes events too slowly. The list then stays as it was. After Kanchi starts or reads events again, it waits 60 seconds for the events of the gap before it checks again. Set `KANCHI_STUCK_RESUME_GRACE_SECONDS` to change this.
 
 The log shows `Stuck-task detection paused:` and the reason. The metric `kanchi_stuck_detection_paused` is `1` during a pause.
 
@@ -131,6 +133,7 @@ The log shows `Stuck-task detection paused:` and the reason. The metric `kanchi_
 | `KANCHI_STUCK_RECEIVED_SECONDS` | `600` | The limit for **Received, not started** |
 | `KANCHI_STUCK_SENT_SECONDS` | `600` | The limit for **Sent, never received** |
 | `KANCHI_STUCK_LOOKBACK_HOURS` | `24` | Kanchi checks only tasks whose latest event is this recent |
+| `KANCHI_STUCK_RESUME_GRACE_SECONDS` | `60` | After Kanchi starts or reads events again, how long it judges no task |
 
 Ages use the time in each event, from the clock of the worker or the sending app. A clock that is ahead or behind moves every limit by the same amount.
 

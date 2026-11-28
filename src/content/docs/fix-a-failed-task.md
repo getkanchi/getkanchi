@@ -1,50 +1,19 @@
 ---
 title: Fix a failed task
-description: Resolve failed tasks, rerun them with reviewed or edited arguments, act on many tasks at once, and read the activity log.
+description: Rerun failed tasks with reviewed or edited arguments, know where a rerun goes, resolve tasks, act on many tasks at once, and read the activity log.
 group: Use
-order: 3
+order: 4
 ---
 
-A failed task stays on the dashboard until you deal with it. This page shows how to mark a failure as resolved, how to rerun a task, and how to see what was done.
+A rerun sends a failed task again with the same or with changed arguments. This page shows the rerun review, where Kanchi sends a rerun, how to mark tasks as resolved, and how to see what was done.
 
-## The Failed tasks card
-
-The **Failed tasks** card on the dashboard lists the tasks whose latest event is a failure. Its title shows the time window, for example **Failed tasks (1d)**.
-
-- Click the title to open the card.
-- Select **12h**, **1d**, **2d** or **3d** to change the time window. Kanchi saves the choice for all users.
-- Use the search box in the card to search and filter the list. It uses the same syntax as the task table.
-- The card shows the number of unresolved failures and the number in the last hour.
-
-The card does not show:
-
-- tasks that a workflow retried
-- tasks that you reran from Kanchi
-- more than 50 tasks
-
-A rerun that fails shows in the card as a new failure.
-
-The card loads again every 60 seconds. When you rerun a task, the original task leaves the card at once.
-
-## Resolve and unresolve
-
-Resolve a task to record that someone dealt with it.
-
-1. Open the **Failed tasks** card.
-2. Click the task. Its details open below it.
-3. Click **Resolve**.
-
-Resolve does not change the state of the task, and it does not run anything. In the **Failed tasks** card, a resolved task stays in the list with the **Resolved** badge. It does not count as unresolved. In the **Orphaned tasks** card, a resolved task disappears.
-
-To remove the mark, click **Unresolve**.
-
-When authentication is on, Kanchi records the email address of the user who resolved the task. When it is off, Kanchi records no name.
+To deal with all failures of one cause at once, start from the issue. [Issues](/docs/issues/) tells you how.
 
 ## Rerun a task
 
-A rerun sends a new task with the same name to the queue of the original task. The new task has a new task ID. Kanchi does not change the original task, its state or its resolved mark.
+A rerun sends a new task with the same name. The new task has a new task ID. Kanchi does not change the original task, its state or its resolved mark.
 
-1. Click **Rerun**. The button is in an open row of the **Failed tasks** card and of the task table, and on the task page.
+1. Click **Rerun**. The button is on the task page, in an open row of the **Executions** table, and on the issues.
 2. The **Review rerun inputs** panel opens. Kanchi checks the task.
 3. Read the positional arguments, the keyword arguments and the queue.
 4. Change an argument if necessary. **Undo**, **Redo** and **Reset** are next to the inputs.
@@ -68,7 +37,7 @@ Each task in the review has a state:
 
 | State | Meaning |
 | --- | --- |
-| Will rerun | The inputs are ready |
+| Ready as-is | Kanchi sends the captured inputs |
 | Edited | You changed the inputs |
 | Fixed | You replaced values that Kanchi could not use |
 | Needs input | You must replace a value before the rerun |
@@ -77,15 +46,26 @@ Each task in the review has a state:
 
 A task cannot be rerun when Kanchi has no record of it, or when it does not know the task name.
 
-### Check the inputs before you rerun
+### What the rerun sends
 
-Kanchi reads the arguments from the text that Celery puts in its events. This text is not always complete.
+- The task name, the arguments and the queue.
+- The `root_id` and the `parent_id` of the original task. The rerun stays in the same task tree.
+- Three headers that your worker can read in `task.request`: `kanchi_rerun_of` (the original task ID), `kanchi_rerun_kind` (`rerun`, or `retry` for a workflow retry) and `kanchi_action_id`.
 
-- **Celery shortens long arguments.** By default, it keeps 1024 characters. A long string can end in `...` and Kanchi sends it in this form. A shortened list or dictionary can show as empty.
-- **Kanchi reads only plain Python values.** An argument such as a `datetime` or a `UUID` object makes all arguments of the task show as empty.
-- **Kanchi sends JSON.** A tuple becomes a list.
+The rerun does not copy the ETA, the priority, other headers or linked tasks.
 
-When Kanchi detects a cut value, the task shows **Needs input**. Replace the value, or set it to `null` if that is correct. Kanchi does not detect every cut, so read the inputs each time.
+Kanchi records the link between the original task and the rerun after the broker accepts the message. The task page of each shows the other in **History**.
+
+## Check the inputs before you rerun
+
+Celery does not put the arguments of a task in its events. It puts a text form of them, the `repr()` of each value. Kanchi reads the values back from this text.
+
+- **Plain values** come back exactly: text, numbers, `True`, `False`, `None`, lists and dictionaries. A tuple comes back as a list.
+- **These types also come back exactly:** `datetime`, `date`, `time`, `UUID`, `Decimal` and `bytes`. The review shows them with their type. Kanchi sends them as values of the same type.
+- **Other values cannot come back.** Examples are an object of your own class, a set, `nan`, or a task with its own `argsrepr`. The review shows the text that Celery sent, and the task shows **Needs input**. Enter the value that the task must get.
+- **Celery shortens long arguments.** By default, it keeps 1024 characters. When Kanchi detects a cut, the value shows **Needs input**.
+
+Kanchi detects a cut where Celery leaves a trace: an `...` element in a list or dictionary, a value that ends in `...` before it, or a long text whose last string ends in `...`. Kanchi cannot detect every cut, so read the inputs each time.
 
 To keep longer arguments, set larger limits in each app that sends tasks:
 
@@ -96,15 +76,38 @@ app.amqp.kwargsrepr_maxsize = 10000
 
 Larger limits make each event larger. Kanchi stores each event, so the database grows faster.
 
-### Check the queue
+## Where a rerun goes
 
-Kanchi sends the rerun to the queue of the original task. Kanchi knows the queue only when the sending app sends `task-sent` events. Without them, the queue is `default`. If no worker reads a queue named `default`, the rerun waits there.
+Celery reports the queue of a task only in `task-sent` events. Kanchi finds the queue of a rerun in this order:
 
-The rerun copies only the task name, the arguments and the queue. It does not copy the ETA, the priority, the headers or linked tasks.
+| Order | Source | The review says |
+| --- | --- | --- |
+| 1 | An event of the task names its queue or routing key | from its task-sent event |
+| 2 | Kanchi sent this task itself and recorded the queue | where Kanchi sent it last time |
+| 3 | The task is a rerun or retry of a task whose queue is known | from the task it re-sent |
+| 4 | The worker that last ran the task consumes exactly one queue | inferred: the only queue the worker that last ran it consumes |
+| 5 | None of these | not known: sent without a queue, so Celery's default routing decides |
+
+In case 5, Kanchi sends the rerun without a queue. Celery's routing in Kanchi then decides, which is the queue `celery` unless you changed it. If no worker reads that queue, the rerun waits there. Kanchi never guesses a queue name.
+
+To avoid case 5, set `task_send_sent_event = True` in each app that sends tasks. For case 4, Kanchi asks each worker which queues it consumes. [Queues and stuck tasks](/docs/queues-and-stuck-tasks/) tells you when.
+
+Kanchi sends reruns and workflow retries to the broker in `CELERY_BROKER_URL`.
+
+## Resolve and unresolve a task
+
+Resolve a task to record that someone dealt with it. Resolve does not change the state of the task, and it does not run anything.
+
+- On the task page, click **Resolve**. Click **Unresolve** to remove the mark.
+- In the **Executions** table or on an issue page, select tasks. See below.
+
+When you resolve an issue, Kanchi also resolves its failed tasks. [Issues](/docs/issues/) tells you more.
+
+When authentication is on, Kanchi records the e-mail address of the user who resolved the task. When it is off, Kanchi records no name.
 
 ## Act on many tasks
 
-The task table and the **Failed tasks** card have a check box on each row.
+The **Executions** table has a check box on each row.
 
 1. Select the tasks. The bar above the table shows how many you selected.
 2. Select **Rerun**, **Resolve** or **Unresolve**.
@@ -112,6 +115,8 @@ The task table and the **Failed tasks** card have a check box on each row.
 4. For **Rerun**, click **Review**. The **Review rerun inputs** panel opens with all selected tasks.
 
 One action can include at most 100 tasks. When you select more, the bar tells you how many to remove. To change the limit, set `TASK_ACTION_MAX_SELECTION`.
+
+On an issue page, select failures in the **Failures** list. Then click **Rerun…** or **Resolve**.
 
 In a review with more than one task:
 
@@ -124,7 +129,7 @@ If a task changes after Kanchi checked it, Kanchi stops the rerun with "This rev
 
 ## The activity log
 
-Kanchi records each rerun. It also records each resolve and unresolve that you start from a selection. The **Resolve** and **Unresolve** buttons on a single row of a card do not make an entry. To see the log, click **Activity** at the top right of the task table.
+Kanchi records each rerun. It also records each resolve and unresolve that you start from a selection. **Resolve** and **Unresolve** on the task page do not make an entry. To see the log, click **Activity** at the top right of the **Executions** table.
 
 The log shows the recent actions. For each action, it shows:
 
@@ -133,7 +138,7 @@ The log shows the recent actions. For each action, it shows:
 - the number of items, and how many were sent or changed, skipped and failed
 - the result for each task
 
-For a rerun, each item links the original task to the new task. It shows whether Kanchi sent the inputs as captured, with edits or after a repair. **Inputs** copies the inputs that Kanchi sent. **Snippet** copies the `send_task` call.
+For a rerun, each item links the original task to the new task. It shows whether Kanchi sent the inputs **Sent as-is**, **Sent with edits** or **Sent after repair**. **Inputs** copies the inputs that Kanchi sent. **Snippet** copies the `send_task` call.
 
 Use the menu to show **All outcomes**, **Failed only**, **Skipped only** or **Still running**. Use the search box to find an action.
 
@@ -145,12 +150,16 @@ Kanchi shows three kinds of repeated work:
 
 | Kind | Task ID | Where Kanchi shows it |
 | --- | --- | --- |
-| A Celery retry, for example `self.retry()` | Same task ID | State RETRY and the **Retries** count |
-| A retry by a workflow | New task ID | **Retry Information** and the retry chain in the open row |
-| A rerun from Kanchi | New task ID | **Rerun Lineage**: **Rerun Of** and **Rerun Tasks** |
+| A Celery retry, for example `self.retry()` | Same task ID | State RETRY, and each attempt in **History** |
+| A retry by a workflow | New task ID | **History**, as **Retried by Kanchi as** |
+| A rerun from Kanchi | New task ID | **History**, as **Rerun started** |
 
-The links in **Retry Information** and **Rerun Lineage** open the related task pages.
+**History** on the task page shows the whole chain: the original task, each retry and each rerun. Each entry links to its task page.
 
 ## Who can rerun
 
 When authentication is off, any person who can reach Kanchi can rerun any task with any arguments. Kanchi has no roles. When authentication is on, each signed-in user can rerun tasks. [Access](/docs/access/) tells you more.
+
+## The old retry route
+
+`POST /api/tasks/<task ID>/retry` still works, but it is deprecated. It takes the same path as a rerun and records the same action. It answers in its old form. Use `POST /api/tasks/<task ID>/rerun` in new scripts. [API](/docs/api/) tells you more.

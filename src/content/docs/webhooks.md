@@ -101,7 +101,8 @@ The `task` member has these fields:
 - With **Include arguments and result**, `task` also has `args`, `kwargs` and `result`.
 - With **Include traceback**, `task` also has `traceback`, cut at 8,000 characters.
 - When the body is larger than 256 KiB, Kanchi removes `args`, `kwargs`, `result` and `traceback`, and adds `"payload_omitted": "too large"`.
-- `url`, `issue.url` and `sample_task_url` are links to Kanchi. They need `KANCHI_PUBLIC_URL` or `OAUTH_REDIRECT_BASE_URL`. Without either, they are `null`.
+- `queue` and `routing_key` are `null` when Celery did not report them, which is the case without `task-sent` events.
+- `url`, `issue.url` and `sample_task_url` are links to Kanchi. They need `KANCHI_PUBLIC_URL` or `OAUTH_REDIRECT_BASE_URL`, or a whole URL in `NUXT_PUBLIC_FRONTEND_URL`. Without any of these, they are `null`.
 
 Ignore members that you do not know, so that a later version of Kanchi can add members.
 
@@ -166,7 +167,7 @@ To try it on your own computer:
 1. Save the code as `receiver.py` and run `python3 receiver.py`.
 2. Start Kanchi with `WEBHOOK_ALLOW_HTTP=true` and `WEBHOOK_ALLOW_PRIVATE_NETWORKS=true`. Use these settings for tests only.
 3. Add an endpoint with the URL `http://127.0.0.1:9000/kanchi` and the secret `replace-with-your-signing-secret`.
-4. Click **Send test** in a webhook action. The receiver prints a line such as `task.failed e5d6e282-aa40-430b-b5d8-9a6755580873 True`.
+4. Click **Send test** in a webhook action. The receiver prints a line such as `task.failed e5d6e282-aa40-430b-b5d8-9a6755580873 True`. For **Task Stuck** and the queue triggers, the test body has sample `stuck` and `queue` members, so you can test those parts of the receiver too.
 
 A request without a secret has no signature. Anybody who knows the URL can then send a request that looks like it comes from Kanchi.
 
@@ -183,7 +184,7 @@ To see failed requests, open the workflow and read its execution history.
 
 ## Which addresses Kanchi refuses
 
-A webhook makes the Kanchi server send a request to an address that a user typed. So Kanchi limits the addresses:
+A webhook makes the Kanchi server send a request to an address that a user typed. So Kanchi limits the addresses. The same rules apply to the URLs of the Slack action:
 
 - The URL must use `https`. Set `WEBHOOK_ALLOW_HTTP=true` to allow `http`.
 - Kanchi refuses a host that is or resolves to a loopback, private, link-local, shared, multicast, reserved or unspecified address. This includes `localhost` and the cloud metadata address `169.254.169.254`. Set `WEBHOOK_ALLOW_PRIVATE_NETWORKS=true` to allow them.
@@ -196,5 +197,7 @@ Kanchi checks the URL when you save the endpoint and again at each request.
 Use `WEBHOOK_ALLOW_PRIVATE_NETWORKS` only for a receiver that you trust in your own network. With it, each user who can edit workflows can make Kanchi send requests into that network.
 
 ## The secret and the URL
+
+Each endpoint has a name that no other endpoint has. Saving a name that is taken gets HTTP 409 with a sentence that says so.
 
 Kanchi stores the URL and the secret in its database. After you save them, the API shows the URL only as its scheme, host and last four characters, and never shows the secret. To change one, enter a new value. Leave the field empty to keep the stored value.

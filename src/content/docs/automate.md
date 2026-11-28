@@ -115,19 +115,19 @@ Rules:
 
 A workflow runs its actions in order. If an action fails, Kanchi continues with the next action. Turn off **Continue on Failure** on an action to stop the workflow there. Each action can take at most 60 seconds.
 
-Click **Send test** in a Slack or webhook action to send it once with a sample event.
+Click **Send test** in a Slack or webhook action to send it once with a sample event of the trigger. For **Task Stuck** and the queue triggers, the sample also fills the stuck and queue fields, as the real checks do.
 
 ### Slack Notification
 
-Kanchi posts a message to a Slack incoming webhook.
+Kanchi posts a message in Slack's format to an incoming webhook. Slack-compatible receivers work too: Mattermost, Rocket.Chat, and Discord's `/slack` endpoint.
 
-1. Make an incoming webhook in Slack.
+1. Make an incoming webhook in Slack, or in the other chat tool.
 2. In the action, click **Manage** next to the webhook field. You can also add webhooks under **Settings**, in **Slack webhooks**.
 3. Add the webhook URL with a name.
 4. Select the webhook in the action.
 5. Write the **Message**.
 
-The URL must start with `https://hooks.slack.com/`. For other chat tools, use the **Webhook** action. After you save a URL, Kanchi shows only its last four characters.
+The URL must use `https` and point to a public address, the same rule as for the **Webhook** action. For a receiver over `http` or on your own network, for example a Mattermost server inside your company, set `WEBHOOK_ALLOW_HTTP=true` or `WEBHOOK_ALLOW_PRIVATE_NETWORKS=true`. A saved configuration that the rule refuses does not send: the start-up log and the **Slack webhooks** settings name it and say why. After you save a URL, Kanchi shows only its scheme, its host and its last four characters.
 
 The message replaces `{{field}}` with the value of that field of the event. For example:
 
@@ -137,7 +137,7 @@ Task {{task_name}} failed on {{hostname}}: {{exception}}
 
 Useful fields are `{{task_id}}`, `{{task_name}}`, `{{queue}}`, `{{exception}}`, `{{hostname}}`, `{{state}}` and `{{task_url}}`. For an issue, also `{{issue_url}}`, `{{message}}` and `{{issue_count}}`. A field that the event does not have stays in the text as written. A field without a value becomes `None`.
 
-`{{task_url}}` and `{{issue_url}}` are links to Kanchi. They need `KANCHI_PUBLIC_URL`, or `OAUTH_REDIRECT_BASE_URL`. Without either, they are empty.
+`{{task_url}}` and `{{issue_url}}` are links to Kanchi, for example `https://ops.example.com/kanchi/ui/tasks/<task ID>`. Kanchi makes them from `KANCHI_PUBLIC_URL`, or `OAUTH_REDIRECT_BASE_URL`, followed by the path in `NUXT_PUBLIC_FRONTEND_URL` (`/ui`). When `NUXT_PUBLIC_FRONTEND_URL` is a whole URL, such as `https://kanchi-ui.example.com/ui`, the links start with it instead. Without any of these, they are empty.
 
 **Add task fields** attaches the task ID, the task name, the queue and the error to the message. You can set a **Channel** for legacy webhooks and a **Color**.
 
@@ -170,13 +170,11 @@ Use this action with the **Task Failed** or **Task Orphaned** trigger. Other tri
 The circuit breaker counts the runs for one group in a time window. When the count reaches the limit, Kanchi skips the workflow and records the skip as `circuit_open`.
 
 - **Enable Circuit Breaker** turns it on.
-- **Group executions by** selects the group. **Auto (recommended)** uses the task chain (`root_id`) for task triggers and the host name for worker triggers.
+- **Group executions by** selects the group. **Auto (recommended)** uses the task chain (`root_id`) for task triggers, the host name for worker triggers, the issue for issue triggers and the queue for queue triggers.
 - **Max executions** is the number of runs in the window. The default is 1.
 - **Window (seconds)** is the length of the window. The default is 300.
 
 Skips do not count. When the oldest run leaves the window, the next event runs the workflow again.
-
-For issue and queue triggers, **Auto** finds no group, and the breaker does not stop anything. Select a field, for example `task_name` or `queue`.
 
 Use the circuit breaker with **Retry Task**. It stops a task that always fails from a retry loop.
 

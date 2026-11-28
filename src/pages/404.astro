@@ -8,19 +8,27 @@ import { LINKS } from "../lib/links";
 <Base title="Not found · Kanchi" description="This page does not exist." noindex>
   <div class="flex min-h-svh flex-col">
     <Nav />
-    <main class="wrap flex-1 pt-20 pb-28 sm:pt-32">
-      <h1 class="max-w-[16ch] text-[clamp(2rem,5vw,3.75rem)] leading-[1.03] font-semibold tracking-[-0.045em]">
-        This page is not here.
-      </h1>
-      <p class="mt-6 max-w-[36rem] text-[17px] leading-[1.6] text-muted text-pretty">
+    <main class="wrap flex-1 pt-14 pb-24 sm:pt-24">
+      <p class="mono text-[13px] text-muted">
+        <span class="state-failed">404</span>
+        <span aria-hidden="true"> · </span>
+        <span id="path" class="break-all">not found</span>
+      </p>
+      <h1 class="title-1 mt-4 max-w-[20ch]">This page is not here.</h1>
+      <p class="mt-6 max-w-[34rem] text-[17px] leading-[1.6] text-pretty">
         The site was rebuilt in December 2026 and some addresses changed. The documentation and the changelog
         are one click away.
       </p>
-      <div class="mt-9 flex flex-wrap gap-3">
-        <a href={LINKS.docs} class="btn btn-solid">Read the docs</a>
-        <a href={LINKS.changelog} class="btn btn-line">Changelog</a>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href={LINKS.docs} class="btn btn-fill">Read the docs <span aria-hidden="true">→</span></a>
+        <a href={LINKS.changelog} class="btn">Changelog</a>
       </div>
     </main>
-    <div class="border-t border-line"><Footer /></div>
+    <Footer />
   </div>
 </Base>
+
+<script is:inline>
+  // Name the address that was asked for.
+  document.getElementById("path").textContent = `GET ${location.pathname}`;
+</script>

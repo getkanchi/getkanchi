@@ -12,7 +12,9 @@ const repoRoot = resolve(scriptDir, "..");
 const defaultKanchiRoot = resolve(repoRoot, "..", "kanchi");
 const defaultWorkbench = join(repoRoot, ".capture-workbench");
 const defaultDbPath = join(defaultWorkbench, "kanchi-marketing.db");
-const defaultOutDir = join(repoRoot, "public", "images", "screenshots");
+// The website's screenshots: <surface>-dark.png and <surface>-light.png, at 2x (see src/lib/shots.ts).
+const defaultOutDir = join(repoRoot, "src", "assets", "shots");
+const THEMES = ["dark", "light"];
 
 const args = parseArgs(process.argv.slice(2));
 const kanchiRoot = resolve(args["kanchi-root"] ?? defaultKanchiRoot);
@@ -191,19 +193,31 @@ async function captureScreenshots(baseUrl) {
   } catch (error) {
     fail(
       `Unable to launch Chromium through Playwright.\n` +
-        `Run: npx playwright install chromium\n\n${error.message}`,
+        `Run: pnpm exec playwright install chromium\n\n${error.message}`,
     );
   }
 
   try {
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 960 },
-      deviceScaleFactor: 2,
-      colorScheme: "dark",
-    });
+    for (const theme of THEMES) {
+      await captureTheme(browser, baseUrl, theme);
+    }
+  } finally {
+    await browser.close().catch(() => {});
+  }
+}
+
+/** Every surface in one theme: the app's own setting and the browser's both say `theme`. */
+async function captureTheme(browser, baseUrl, theme) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+    colorScheme: theme,
+  });
+  try {
     await context.addInitScript(
-      ({ apiUrl, css, wsUrl }) => {
+      ({ apiUrl, css, theme, wsUrl }) => {
         window.localStorage.clear();
+        window.localStorage.setItem("kanchi-theme", theme);
         if (apiUrl || wsUrl) {
           window.__KANCHI_BACKEND_URLS__ = {
             apiUrl,
@@ -268,34 +282,34 @@ async function captureScreenshots(baseUrl) {
           window.__startKanchiCaptureChromeObserver();
         });
       },
-      { apiUrl: runtimeApiUrl, css: captureChromeCss, wsUrl: runtimeWsUrl },
+      { apiUrl: runtimeApiUrl, css: captureChromeCss, theme, wsUrl: runtimeWsUrl },
     );
 
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
+    const shot = (surface) => join(outDir, `${surface}-${theme}.png`);
 
-    await captureOperations(page, baseUrl);
-    await captureRerunReview(page, baseUrl);
-    await captureActionHistory(page, baseUrl);
-    await captureTaskProgress(page, baseUrl);
-    await captureWorkflow(page, baseUrl);
-    await captureRetention(page, baseUrl);
+    await captureOperations(page, baseUrl, shot);
+    await captureRerunReview(page, baseUrl, shot);
+    await captureActionHistory(page, baseUrl, shot);
+    await captureTaskProgress(page, baseUrl, shot);
+    await captureWorkflow(page, baseUrl, shot);
+    await captureRetention(page, baseUrl, shot);
   } finally {
-    await browser.close().catch(() => {});
+    await context.close().catch(() => {});
   }
 }
 
-async function captureOperations(page, baseUrl) {
+async function captureOperations(page, baseUrl, shot) {
   await goto(page, baseUrl, "/");
   await page.waitForSelector("text=Failed tasks");
   await expandIssuePanel(page, "Failed tasks");
   await expandIssuePanel(page, "Orphaned tasks", { optional: true });
   await page.waitForTimeout(1_500);
-  await page.screenshot({ path: join(outDir, "operations-cockpit.png") });
-  await page.screenshot({ path: join(outDir, "dashboard-overview.png") });
+  await page.screenshot({ path: shot("dashboard") });
 }
 
-async function captureRerunReview(page, baseUrl) {
+async function captureRerunReview(page, baseUrl, shot) {
   await goto(page, baseUrl, "/tasks/mkt-payment-webhook-repairable");
   await page.waitForSelector("text=billing.invoices.capture_payment");
   const rerunButton = page
@@ -306,10 +320,10 @@ async function captureRerunReview(page, baseUrl) {
   await page.waitForSelector("text=Review rerun inputs");
   await page.waitForSelector("text=Needs input");
   await page.waitForTimeout(700);
-  await page.screenshot({ path: join(outDir, "rerun-review.png") });
+  await page.screenshot({ path: shot("rerun-review") });
 }
 
-async function captureActionHistory(page, baseUrl) {
+async function captureActionHistory(page, baseUrl, shot) {
   await goto(page, baseUrl, "/");
   await page
     .getByRole("button", { name: /Activity|Running|No activity/ })
@@ -319,17 +333,17 @@ async function captureActionHistory(page, baseUrl) {
   await page.locator('aside button:has-text("Rerun")').first().click();
   await page.waitForSelector("text=Rerun history");
   await page.waitForSelector("text=Sent after repair");
-  await page.screenshot({ path: join(outDir, "action-history.png") });
+  await page.screenshot({ path: shot("rerun-history") });
 }
 
-async function captureTaskProgress(page, baseUrl) {
+async function captureTaskProgress(page, baseUrl, shot) {
   await goto(page, baseUrl, "/tasks/mkt-catalog-import-running");
   await page.waitForSelector("text=Progress");
   await page.waitForSelector("text=Upsert products");
-  await page.screenshot({ path: join(outDir, "task-progress.png") });
+  await page.screenshot({ path: shot("task") });
 }
 
-async function captureWorkflow(page, baseUrl) {
+async function captureWorkflow(page, baseUrl, shot) {
   await goto(
     page,
     baseUrl,
@@ -337,16 +351,20 @@ async function captureWorkflow(page, baseUrl) {
   );
   await page.waitForSelector("text=Workflow Builder");
   await page.waitForSelector("text=Circuit Breaker");
-  await page.getByText("Circuit Breaker").first().scrollIntoViewIfNeeded();
+  // The actions and the circuit breaker in one window.
+  await page
+    .getByText("Circuit Breaker")
+    .first()
+    .evaluate((element) => element.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(outDir, "workflow-guardrails.png") });
+  await page.screenshot({ path: shot("workflow-guardrails") });
 }
 
-async function captureRetention(page, baseUrl) {
+async function captureRetention(page, baseUrl, shot) {
   await goto(page, baseUrl, "/settings/workspace");
   await page.waitForSelector("text=Data retention");
   await page.waitForSelector("text=Automatic cleanup");
-  await page.screenshot({ path: join(outDir, "retention-controls.png") });
+  await page.screenshot({ path: shot("retention") });
 }
 
 async function expandIssuePanel(page, title, options = {}) {

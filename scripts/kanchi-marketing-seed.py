@@ -254,17 +254,18 @@ def seed_workflows(session: Any, WorkflowDB: Any, WorkflowExecutionDB: Any, work
             ],
         },
         actions=[
+            # Only the two actions Kanchi has (services/action_executor.py): slack.notify and task.retry.
             {
-                "type": "slack_notification",
+                "type": "slack.notify",
                 "params": {
                     "channel": "#ops-payments",
-                    "message": "Payment task failed and needs review.",
+                    "template": "Payment task {{task_name}} failed and needs review.",
                 },
                 "continue_on_failure": True,
             },
             {
-                "type": "mark_resolved",
-                "params": {"resolved_by": "workflow:critical-payment-failures"},
+                "type": "task.retry",
+                "params": {"delay_seconds": 60, "max_retries": 3},
                 "continue_on_failure": False,
             },
         ],
@@ -301,7 +302,7 @@ def seed_workflows(session: Any, WorkflowDB: Any, WorkflowExecutionDB: Any, work
                 status=status,
                 actions_executed=[
                     {
-                        "action_type": "slack_notification",
+                        "action_type": "slack.notify",
                         "status": "success",
                         "duration_ms": 84,
                     }

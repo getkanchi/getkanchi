@@ -22,19 +22,20 @@ const title = doc ? `${doc.data.title} · Kanchi docs` : "Kanchi docs";
 
 <Base title={title} description={doc?.data.description} type={doc && doc.id !== "index" ? "article" : "website"}>
   <a href="#content" class="skip">Skip to the text</a>
-  <div class="border-b border-line"><Nav /></div>
-  <div class="wrap grid gap-x-14 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
-    <div class="max-lg:border-b max-lg:border-line max-lg:py-5 lg:sticky lg:top-0 lg:max-h-svh lg:self-start lg:overflow-y-auto lg:py-12">
+  <Nav />
+  <div class="wrap grid lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)_13rem]">
+    <div class="max-lg:border-b max-lg:border-line lg:border-r lg:border-line">
+      <div class="max-lg:py-5 lg:sticky lg:top-0 lg:max-h-svh lg:overflow-y-auto lg:py-10 lg:pr-6">
       <Search />
-      <nav aria-label="Documentation" class="docs-nav" id="docs-groups">
+      <nav aria-label="Documentation" class="docs-groups" id="docs-groups">
         {
           GROUPS.map((group) => {
             const pages = docs.filter((d) => d.data.group === group);
             return (
               pages.length > 0 && (
-                <div class="max-lg:inline-block max-lg:align-top max-lg:pr-10 lg:mb-8">
-                  <p class="mb-2 text-[13px] text-faint">{group}</p>
-                  <ul>
+                <div class="max-lg:inline-block max-lg:align-top max-lg:pr-10 max-lg:pb-2 lg:mb-8">
+                  <p class="mono mb-2 text-[12px] text-faint">{group}</p>
+                  <ul class="docs-list">
                     {pages.map((d) => (
                       <li>
                         <a href={docHref(d)} aria-current={d.id === doc?.id ? "page" : undefined}>
@@ -49,31 +50,38 @@ const title = doc ? `${doc.data.title} · Kanchi docs` : "Kanchi docs";
           })
         }
       </nav>
+      </div>
     </div>
 
-    <main id="content" class="min-w-0 py-10 lg:py-12">
+    <main id="content" class="min-w-0 py-10 lg:py-12 lg:pl-12 xl:pr-8">
+      {
+        doc && (
+          <p class="mono mb-5 text-[12px] text-faint">
+            <a href="/docs/" class="transition-colors hover:text-fg">Docs</a>
+            <span aria-hidden="true"> / </span>
+            {doc.data.group}
+          </p>
+        )
+      }
       <article class="prose" data-pagefind-body={doc ? "" : undefined}>
         <slot />
       </article>
       {
         (previous || next) && (
-          <nav
-            aria-label="Next and previous page"
-            class="mt-16 flex max-w-[44rem] justify-between gap-6 border-t border-line pt-6 text-sm"
-          >
+          <nav aria-label="Next and previous page" class="mt-16 grid max-w-[42rem] gap-3 sm:grid-cols-2">
             {previous ? (
-              <a href={docHref(previous)} class="text-muted transition-colors hover:text-fg">
-                ← {previous.data.title}
+              <a href={docHref(previous)} class="pager-link">
+                <span class="mono">← Previous</span>
+                {previous.data.title}
               </a>
             ) : (
-              <span />
+              <span class="max-sm:hidden" />
             )}
-            {next ? (
-              <a href={docHref(next)} class="text-right text-muted transition-colors hover:text-fg">
-                {next.data.title} →
+            {next && (
+              <a href={docHref(next)} class="pager-link sm:text-right">
+                <span class="mono">Next →</span>
+                {next.data.title}
               </a>
-            ) : (
-              <span />
             )}
           </nav>
         )
@@ -84,9 +92,10 @@ const title = doc ? `${doc.data.title} · Kanchi docs` : "Kanchi docs";
       sections.length > 1 && (
         <nav
           aria-label="On this page"
-          class="docs-nav max-xl:hidden xl:sticky xl:top-0 xl:max-h-svh xl:self-start xl:overflow-y-auto xl:py-12"
+          class="max-xl:hidden xl:sticky xl:top-0 xl:max-h-svh xl:self-start xl:overflow-y-auto xl:py-12"
         >
-          <ul>
+          <p class="mono mb-2 text-[12px] text-faint">On this page</p>
+          <ul class="docs-list toc">
             {sections.map((h) => (
               <li>
                 <a href={`#${h.slug}`}>{h.text}</a>
@@ -97,24 +106,37 @@ const title = doc ? `${doc.data.title} · Kanchi docs` : "Kanchi docs";
       )
     }
   </div>
-  <div class="mt-16 border-t border-line"><Footer /></div>
+  <div class="mt-16"><Footer /></div>
 </Base>
 
 <style>
-  .docs-nav a {
+  /* A list hangs from a hairline; the current page takes it over in the text colour. */
+  .docs-list {
+    border-left: 1px solid var(--line);
+  }
+  .docs-list a {
     display: block;
-    padding-block: 0.3rem;
+    margin-left: -1px;
+    padding: 0.3rem 0 0.3rem 0.875rem;
+    border-left: 1px solid transparent;
     font-size: 0.875rem;
     line-height: 1.35;
     color: var(--muted);
-    transition: color 0.15s;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
   }
-  .docs-nav a:hover,
-  .docs-nav a[aria-current] {
+  .docs-list a:hover {
     color: var(--fg);
+    border-left-color: var(--line-strong);
   }
-  .docs-nav a[aria-current] {
+  .docs-list a[aria-current] {
+    color: var(--fg);
     font-weight: 500;
+    border-left-color: var(--fg);
+  }
+  .toc a {
+    font-size: 0.8125rem;
   }
   .skip {
     position: absolute;
@@ -122,7 +144,7 @@ const title = doc ? `${doc.data.title} · Kanchi docs` : "Kanchi docs";
     top: -3rem;
     z-index: 10;
     padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
+    border-radius: 3px;
     background: var(--fg);
     color: var(--bg);
     font-size: 0.875rem;

@@ -1,0 +1,65 @@
+---
+import "../styles/global.css";
+import { SITE } from "../lib/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** "article" for a release or a page of the documentation. */
+  type?: "website" | "article";
+  /** Structured data for search engines, written as JSON-LD. */
+  jsonLd?: Record<string, unknown>;
+  /** The page has screenshots that come into focus (see Motion.astro). */
+  motion?: boolean;
+  class?: string;
+}
+const {
+  title = SITE.name,
+  description = SITE.description,
+  type = "website",
+  jsonLd,
+  motion = false,
+  class: className,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
+const image = new URL("/og.png", Astro.site ?? SITE.url).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="Kanchi releases" href="/changelog/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kanchi: see every Celery task, rerun the ones that fail." />
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {
+      motion && (
+        <script is:inline>
+          if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+            document.documentElement.classList.add("motion");
+        </script>
+      )
+    }
+  </head>
+  <body class={className}>
+    <slot />
+  </body>
+</html>

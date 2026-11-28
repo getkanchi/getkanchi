@@ -1,0 +1,34 @@
+---
+/**
+ * A screenshot of the app: the picture in the visitor's theme (dark until a light one exists),
+ * a hairline frame, and a focus-in once it is in view.
+ */
+import { shotSources } from "../lib/shots";
+
+interface Props {
+  name: string;
+  alt: string;
+  sizes?: string;
+  eager?: boolean;
+  class?: string;
+}
+const { name, alt, sizes = "(min-width: 1024px) 800px, 92vw", eager = false, class: className } = Astro.props;
+const { dark, light, src, width, height } = await shotSources(name);
+---
+
+<figure class:list={["window focus-in", className]}>
+  <picture>
+    {light && <source media="(prefers-color-scheme: dark)" srcset={dark} sizes={sizes} type="image/webp" />}
+    <img
+      src={src}
+      srcset={light ?? dark}
+      sizes={sizes}
+      width={width}
+      height={height}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      fetchpriority={eager ? "high" : undefined}
+      decoding="async"
+    />
+  </picture>
+</figure>

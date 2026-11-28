@@ -1,0 +1,18 @@
+---
+import { LINKS } from "../lib/links";
+import Mark from "./Mark.astro";
+---
+
+<footer class="wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-10 text-sm text-muted">
+  <span class="flex items-center gap-2 text-fg">
+    <Mark size={18} />
+    <span class="font-medium tracking-[-0.02em]">Kanchi</span>
+  </span>
+  <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2">
+    <a href={LINKS.docs} class="transition-colors hover:text-fg">Docs</a>
+    <a href={LINKS.changelog} class="transition-colors hover:text-fg">Changelog</a>
+    <a href={LINKS.repo} class="transition-colors hover:text-fg">GitHub</a>
+    <a href={LINKS.discord} class="transition-colors hover:text-fg">Discord</a>
+    <a href={LINKS.licence} class="transition-colors hover:text-fg">MIT licence</a>
+  </nav>
+</footer>

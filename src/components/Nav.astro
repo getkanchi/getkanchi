@@ -1,0 +1,35 @@
+---
+import { LINKS } from "../lib/links";
+import Mark from "./Mark.astro";
+
+interface Props {
+  class?: string;
+  /** Where the name leads: the top of the home page on it, the home page from elsewhere. */
+  home?: string;
+}
+const { class: className, home = "/" } = Astro.props;
+const path = Astro.url.pathname;
+const inDocs = path.startsWith("/docs");
+const inChangelog = path.startsWith("/changelog");
+---
+
+<header class:list={["wrap flex h-16 items-center justify-between", className]}>
+  <a href={home} class="flex items-center gap-2 text-[15px] font-medium tracking-[-0.02em]">
+    <Mark size={20} />
+    Kanchi
+  </a>
+  <nav aria-label="Main" class="flex items-center gap-1 text-sm text-muted">
+    <a
+      href={LINKS.docs}
+      aria-current={inDocs ? "page" : undefined}
+      class="rounded-md px-3 py-1.5 transition-colors hover:text-fg aria-[current]:text-fg">Docs</a
+    >
+    <a
+      href={LINKS.changelog}
+      aria-current={inChangelog ? "page" : undefined}
+      class="rounded-md px-3 py-1.5 transition-colors hover:text-fg aria-[current]:text-fg max-[22rem]:hidden">Changelog</a
+    >
+    <a href={LINKS.repo} class="rounded-md px-3 py-1.5 transition-colors hover:text-fg">GitHub</a>
+    <a href={LINKS.start} class="btn btn-line ml-2 h-8 px-3 max-sm:hidden">Run it</a>
+  </nav>
+</header>

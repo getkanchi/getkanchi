@@ -1,0 +1,5 @@
+# pnpm builds a dependency's install scripts only when it is listed here.
+allowBuilds:
+  esbuild: true
+  sharp: true
+  pagefind: true

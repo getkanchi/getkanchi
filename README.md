@@ -18,25 +18,25 @@ pnpm check        # astro check (types)
 
 ## What is where
 
-| What                                  | File                                                         |
-| ------------------------------------- | ------------------------------------------------------------ |
-| The home page                         | `src/pages/index.astro`                                      |
-| Its words                             | `src/lib/content.ts` (each claim is what Kanchi 2.1.0 does)  |
-| Links                                 | `src/lib/links.ts`                                           |
-| Site name, address, description       | `src/lib/site.ts`                                            |
-| Colours, type, the buttons, the prose | `src/styles/global.css`                                      |
-| Title, description, preview, canonical| `src/layouts/Base.astro`                                     |
-| The documentation's pages             | `src/content/docs/*.md` (one file per page, at `/docs/…`)    |
-| Their layout, navigation and search   | `src/layouts/Docs.astro`, `src/lib/docs.ts`, `src/components/Search.astro` |
-| Old documentation addresses           | `astro.config.mjs` (`OLD_DOCS`)                              |
-| The release notes                     | `src/content/changelog/<date>.md` (one file per release)     |
-| Their pages and the feed              | `src/pages/changelog/`, `src/lib/changelog.ts`               |
-| Screenshots as windows                | `src/components/Shot.astro`, `src/lib/shots.ts`, `src/assets/shots/` |
-| The motion                            | `src/styles/global.css` (bottom), `src/components/Motion.astro` |
-| The logo mark                         | `src/components/Mark.astro`, `public/favicon.svg`            |
-| The link preview image                | `public/og.png`, drawn by `scripts/og-image.mjs` (`pnpm og`) |
-| Release notes from Kanchi's commits   | `scripts/kanchi-release.mjs`, see `RELEASE.md`               |
-| Screenshots from the real app         | `scripts/capture-kanchi-screenshots.mjs`, `scripts/kanchi-marketing-seed.py` |
+| What                                   | File                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| The home page                          | `src/pages/index.astro`                                                      |
+| Its words                              | `src/lib/content.ts` (each claim is what Kanchi 2.1.0 does)                  |
+| Links                                  | `src/lib/links.ts`                                                           |
+| Site name, address, description        | `src/lib/site.ts`                                                            |
+| Colours, type, the buttons, the prose  | `src/styles/global.css`                                                      |
+| Title, description, preview, canonical | `src/layouts/Base.astro`                                                     |
+| The documentation's pages              | `src/content/docs/*.md` (one file per page, at `/docs/…`)                    |
+| Their layout, navigation and search    | `src/layouts/Docs.astro`, `src/lib/docs.ts`, `src/components/Search.astro`   |
+| Old documentation addresses            | `astro.config.mjs` (`OLD_DOCS`)                                              |
+| The release notes                      | `src/content/changelog/<date>.md` (one file per release)                     |
+| Their pages and the feed               | `src/pages/changelog/`, `src/lib/changelog.ts`                               |
+| Screenshots as windows                 | `src/components/Shot.astro`, `src/lib/shots.ts`, `src/assets/shots/`         |
+| The motion                             | `src/styles/global.css` (bottom), `src/components/Motion.astro`              |
+| The logo mark                          | `src/components/Mark.astro`, `public/favicon.svg`                            |
+| The link preview image                 | `public/og.png`, drawn by `scripts/og-image.mjs` (`pnpm og`)                 |
+| Release notes from Kanchi's commits    | `scripts/kanchi-release.mjs`, see `RELEASE.md`                               |
+| Screenshots from the real app          | `scripts/capture-kanchi-screenshots.mjs`, `scripts/kanchi-marketing-seed.py` |
 
 ## The look
 

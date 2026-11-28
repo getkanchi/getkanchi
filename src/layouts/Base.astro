@@ -11,6 +11,8 @@ interface Props {
   jsonLd?: Record<string, unknown>;
   /** The page has screenshots that come into focus (see Motion.astro). */
   motion?: boolean;
+  /** Keep the page out of search engines (the 404 page). */
+  noindex?: boolean;
   class?: string;
 }
 const {
@@ -19,6 +21,7 @@ const {
   type = "website",
   jsonLd,
   motion = false,
+  noindex = false,
   class: className,
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).href;
@@ -32,7 +35,7 @@ const image = new URL("/og.png", Astro.site ?? SITE.url).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

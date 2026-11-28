@@ -282,7 +282,12 @@ async function captureTheme(browser, baseUrl, theme) {
           window.__startKanchiCaptureChromeObserver();
         });
       },
-      { apiUrl: runtimeApiUrl, css: captureChromeCss, theme, wsUrl: runtimeWsUrl },
+      {
+        apiUrl: runtimeApiUrl,
+        css: captureChromeCss,
+        theme,
+        wsUrl: runtimeWsUrl,
+      },
     );
 
     const page = await context.newPage();

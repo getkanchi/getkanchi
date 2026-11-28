@@ -9,7 +9,10 @@ import { chromium } from "playwright";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const font = readFileSync(
-  join(root, "node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"),
+  join(
+    root,
+    "node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+  ),
 ).toString("base64");
 const mark = readFileSync(join(root, "public/favicon.svg"), "utf8");
 const headline = readFileSync(join(root, "src/lib/content.ts"), "utf8").match(
@@ -52,7 +55,10 @@ try {
     [og, 1200, 630, "public/og.png"],
     [icon, 180, 180, "public/apple-touch-icon.png"],
   ]) {
-    const page = await browser.newPage({ viewport: { width, height }, colorScheme: "light" });
+    const page = await browser.newPage({
+      viewport: { width, height },
+      colorScheme: "light",
+    });
     await page.setContent(html);
     await page.evaluate(() => document.fonts.ready);
     writeFileSync(join(root, file), await page.screenshot({ type: "png" }));

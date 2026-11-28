@@ -1,7 +1,10 @@
-import type { ImageMetadata } from "astro";
 import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
 
-const FILES = import.meta.glob<{ default: ImageMetadata }>("../assets/shots/*.png", { eager: true });
+const FILES = import.meta.glob<{ default: ImageMetadata }>(
+  "../assets/shots/*.png",
+  { eager: true },
+);
 const WIDTHS = [960, 1440, 1920, 2880];
 
 export interface ShotSources {
@@ -15,7 +18,10 @@ export interface ShotSources {
   height: number;
 }
 
-function file(name: string, theme: "dark" | "light"): ImageMetadata | undefined {
+function file(
+  name: string,
+  theme: "dark" | "light",
+): ImageMetadata | undefined {
   return FILES[`../assets/shots/${name}-${theme}.png`]?.default;
 }
 
@@ -23,7 +29,9 @@ function file(name: string, theme: "dark" | "light"): ImageMetadata | undefined 
 async function srcset(image: ImageMetadata): Promise<string[]> {
   const widths = WIDTHS.filter((w) => w <= image.width);
   const images = await Promise.all(
-    widths.map((width) => getImage({ src: image, width, format: "webp", quality: 86 })),
+    widths.map((width) =>
+      getImage({ src: image, width, format: "webp", quality: 86 }),
+    ),
   );
   return images.map((img, i) => `${img.src} ${widths[i]}w`);
 }
@@ -34,7 +42,8 @@ async function srcset(image: ImageMetadata): Promise<string[]> {
  */
 export async function shotSources(name: string): Promise<ShotSources> {
   const dark = file(name, "dark");
-  if (!dark) throw new Error(`No screenshot ${name}-dark.png in src/assets/shots`);
+  if (!dark)
+    throw new Error(`No screenshot ${name}-dark.png in src/assets/shots`);
   const light = file(name, "light");
   const darkSet = await srcset(dark);
   const lightSet = light ? await srcset(light) : undefined;

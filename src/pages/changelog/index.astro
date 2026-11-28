@@ -1,7 +1,12 @@
 ---
 import { render } from "astro:content";
 import Changelog from "../../layouts/Changelog.astro";
-import { allReleases, releaseDate, releaseHref, releaseSlug } from "../../lib/changelog";
+import {
+  allReleases,
+  releaseDate,
+  releaseHref,
+  releaseSlug,
+} from "../../lib/changelog";
 import { LINKS, releaseUrl } from "../../lib/links";
 
 const [latest, ...earlier] = await allReleases();

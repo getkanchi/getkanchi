@@ -27,7 +27,10 @@ export default defineConfig({
   integrations: [
     sitemap({
       // The forwarding pages above are not pages of their own.
-      filter: (page) => !Object.keys(OLD_DOCS).some((from) => page === `https://kanchi.io${from}/`),
+      filter: (page) =>
+        !Object.keys(OLD_DOCS).some(
+          (from) => page === `https://kanchi.io${from}/`,
+        ),
     }),
   ],
   redirects: OLD_DOCS,

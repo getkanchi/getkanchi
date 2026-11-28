@@ -1,7 +1,13 @@
 ---
 import { render } from "astro:content";
 import Changelog from "../../layouts/Changelog.astro";
-import { allReleases, type Release, releaseDate, releaseHref, releaseSlug } from "../../lib/changelog";
+import {
+  allReleases,
+  type Release,
+  releaseDate,
+  releaseHref,
+  releaseSlug,
+} from "../../lib/changelog";
 import { releaseUrl } from "../../lib/links";
 
 export async function getStaticPaths() {

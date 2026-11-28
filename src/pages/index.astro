@@ -4,13 +4,23 @@ import Motion from "../components/Motion.astro";
 import Nav from "../components/Nav.astro";
 import Shot from "../components/Shot.astro";
 import Base from "../layouts/Base.astro";
-import { CLOSING, FACTS, HEADLINE, HERO_SHOT, INTRO, SETUP, STEPS } from "../lib/content";
+import {
+  CLOSING,
+  FACTS,
+  HEADLINE,
+  HERO_SHOT,
+  INTRO,
+  SETUP,
+  STEPS,
+} from "../lib/content";
 import { LINKS } from "../lib/links";
 import { SITE } from "../lib/site";
 
 // The headline one sentence to a line, each word numbered for its turn to come in.
 let n = 0;
-const sentences = HEADLINE.split(/(?<=\.) /).map((sentence) => sentence.split(" ").map((word) => ({ word, i: n++ })));
+const sentences = HEADLINE.split(/(?<=\.) /).map((sentence) =>
+  sentence.split(" ").map((word) => ({ word, i: n++ })),
+);
 
 const SIZES = "(min-width: 1216px) 784px, (min-width: 1024px) 60vw, 92vw";
 

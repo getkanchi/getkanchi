@@ -10,7 +10,9 @@ export async function GET(context: APIContext) {
     description: "What changed in each Kanchi release.",
     site: context.site ?? "https://kanchi.io",
     items: releases.map((release) => ({
-      title: release.data.version ? `${release.data.version}: ${release.data.title}` : release.data.title,
+      title: release.data.version
+        ? `${release.data.version}: ${release.data.title}`
+        : release.data.title,
       description: release.data.description,
       pubDate: new Date(`${release.data.date}T00:00:00Z`),
       link: releaseHref(release),

@@ -12,7 +12,13 @@ interface Props {
   eager?: boolean;
   class?: string;
 }
-const { name, alt, sizes = "(min-width: 1024px) 800px, 92vw", eager = false, class: className } = Astro.props;
+const {
+  name,
+  alt,
+  sizes = "(min-width: 1024px) 800px, 92vw",
+  eager = false,
+  class: className,
+} = Astro.props;
 const { dark, light, src, width, height } = await shotSources(name);
 ---
 

@@ -76,7 +76,10 @@ export const SETUP = {
   rule: "Celery does not send task events by default. Start your workers with <code>-E</code>, or set <code>worker_send_task_events</code>.",
   lines: [
     { code: "celery -A app worker -E", text: "Your workers send task events" },
-    { code: "CELERY_BROKER_URL=redis://redis:6379/0", text: "Kanchi reads the same broker" },
+    {
+      code: "CELERY_BROKER_URL=redis://redis:6379/0",
+      text: "Kanchi reads the same broker",
+    },
     { code: "docker compose up -d", text: "One container, getkanchi/kanchi" },
     { code: "http://localhost:8765/ui", text: "The dashboard" },
   ],

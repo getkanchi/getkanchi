@@ -1,8 +1,8 @@
 ---
 title: Access
-description: What a default Kanchi install exposes, and how to turn on sign-in with a password, Google or GitHub, email patterns, CORS and allowed hosts.
+description: What a default Kanchi install exposes, and how to turn on sign-in with a password, Google or GitHub, limit e-mail addresses, origins and host names, and protect the metrics.
 group: Run
-order: 3
+order: 4
 ---
 
 Authentication is off by default. This page tells you what that exposes, and what to set before other people can reach Kanchi.
@@ -13,10 +13,20 @@ With the defaults, each person who can reach the port of Kanchi can:
 
 - read each task argument, result and traceback that Kanchi stores
 - rerun any task that Kanchi has seen, with arguments that they choose
-- make, change and delete workflows, and read the Slack webhook URLs
+- make, change and delete workflows, Slack webhooks and webhook endpoints
+- resolve and ignore issues
 - change the retention settings and delete data
 
-The Docker image listens on all addresses of the container. The defaults also allow each web origin and each host name. So a web page that you open in your browser can read Kanchi on `localhost`, and can open its WebSocket.
+Kanchi limits what a web page in your browser can do. By default, only the UI that Kanchi serves can call the API and open the WebSocket. A page from another origin cannot read Kanchi on `localhost`.
+
+The Docker image listens on all addresses of the container. When authentication is off and Kanchi listens on an address that is not a loopback address, Kanchi writes this warning at each start:
+
+```
+Authentication is OFF and Kanchi listens on 0.0.0.0:8765.
+Anyone who can reach this port can, without signing in:
+```
+
+Kanchi still starts. The warning tells you to turn on authentication, or to publish the port on `127.0.0.1` only. The compose file in the Kanchi repository publishes on `127.0.0.1` unless you set `KANCHI_BIND_ADDRESS`.
 
 ## Before you expose Kanchi
 
@@ -25,8 +35,8 @@ Do all of these before you publish the port beyond your own computer:
 1. Turn on authentication with at least one sign-in method.
 2. Set a fixed `SESSION_SECRET_KEY`.
 3. Set `ALLOWED_HOSTS` to the host names of Kanchi.
-4. Set `ALLOWED_ORIGINS` to the address of Kanchi.
-5. Put Kanchi behind a proxy with HTTPS. Kanchi itself serves only HTTP.
+4. Put Kanchi behind a proxy with HTTPS. Kanchi itself serves only HTTP.
+5. Set `METRICS_AUTH_TOKEN`, or block `/metrics` in the proxy.
 
 An example `.env` file for basic sign-in:
 
@@ -37,7 +47,7 @@ BASIC_AUTH_USERNAME=admin
 BASIC_AUTH_PASSWORD_HASH='pbkdf2_sha256$260000$...'
 SESSION_SECRET_KEY=paste-the-output-of-openssl-rand-hex-32
 ALLOWED_HOSTS=kanchi.example.com,localhost
-ALLOWED_ORIGINS=https://kanchi.example.com
+METRICS_AUTH_TOKEN=paste-another-random-value
 ```
 
 Add each variable to the `environment` section of `compose.yaml` too, for example `AUTH_ENABLED: ${AUTH_ENABLED}`.
@@ -72,6 +82,17 @@ The hash contains `$` signs. Docker Compose reads `$` as the start of a variable
 
 The sign-in page at `/ui/login` shows a **Username** and a **Password** field.
 
+### Failed sign-ins
+
+Kanchi counts failed password sign-ins in a window of 5 minutes:
+
+- After 5 failures for one user name from one address, Kanchi refuses that user name from that address.
+- After 20 failures from one address, Kanchi refuses each sign-in from that address.
+
+A refused sign-in gets HTTP 429 with a `Retry-After` header, and Kanchi does not check the password. A successful sign-in clears the count for that user name and address. The counts are in memory, for each process.
+
+Kanchi uses the client address that the server sees. Behind a proxy on the same host, that is the address in `X-Forwarded-For`. Behind a proxy on another host or in another container, it is the address of the proxy. Then all users share the limit of 20 failures.
+
 ## Google and GitHub sign-in
 
 1. Set `OAUTH_REDIRECT_BASE_URL` to the public address of Kanchi, for example `https://kanchi.example.com`. If you use a path prefix, include it.
@@ -91,7 +112,7 @@ The sign-in page at `/ui/login` shows a **Username** and a **Password** field.
 
 The sign-in page shows **Continue with Google** or **Continue with GitHub**. A provider shows only when it is turned on and has a client ID and a secret. The sign-in opens in a small window.
 
-## Email patterns
+## E-mail patterns
 
 `ALLOWED_EMAIL_PATTERNS` limits who can sign in. It is a comma-separated list of patterns. `*` matches any text and `?` matches one character. Upper and lower case do not matter.
 
@@ -99,10 +120,10 @@ The sign-in page shows **Continue with Google** or **Continue with GitHub**. A p
 ALLOWED_EMAIL_PATTERNS=*@example.com,alice@partner.org
 ```
 
-- When the list is empty, each Google or GitHub account can sign in.
-- Kanchi does not check that the provider verified the email address.
-- For GitHub, Kanchi uses the primary email address of the account.
-- The patterns also apply to basic sign-in. Kanchi compares the user name with the patterns. With the example above, a basic user named `admin` cannot sign in. Use a user name such as `admin@example.com`.
+- When the list is empty, Kanchi refuses each Google and GitHub sign-in. At start, the log tells you so.
+- To let each Google or GitHub account sign in, set `OAUTH_ALLOW_ANY_EMAIL=true` and leave the list empty. Kanchi then writes a warning at start.
+- The provider must have verified the e-mail address. For Google, Kanchi reads `email_verified`. For GitHub, Kanchi uses the primary address of the account, and only when GitHub verified it. An account without a verified primary address cannot sign in.
+- The patterns also apply to basic sign-in. Kanchi compares the user name with the patterns. With the example above, a basic user named `admin` cannot sign in. Use a user name such as `admin@example.com`, or leave the list empty.
 
 ## Tokens and sessions
 
@@ -110,8 +131,9 @@ When a user signs in, Kanchi gives an access token and a refresh token.
 
 - The access token is valid for 30 minutes. Set `ACCESS_TOKEN_LIFETIME_MINUTES` to change this.
 - The refresh token is valid for 24 hours. Set `REFRESH_TOKEN_LIFETIME_HOURS` to change this.
-- When the access token expires, the dashboard uses the refresh token to get two new tokens. The new refresh token is valid for the full time again. So a user who uses the dashboard at least once in each 24 hours stays signed in.
-- The dashboard keeps the tokens in the local storage of the browser.
+- When the access token expires, the UI uses the refresh token to get two new tokens.
+- A session ends 168 hours (7 days) after the sign-in, also when the user is active. Refreshing cannot extend it. Set `SESSION_MAX_LIFETIME_HOURS` to change this.
+- The UI keeps the tokens in the local storage of the browser.
 - **Sign out** in the user menu ends the session.
 
 Kanchi signs the tokens with `TOKEN_SECRET_KEY`, or with `SESSION_SECRET_KEY` when that is not set. Without a fixed key, each restart signs out all users.
@@ -122,9 +144,13 @@ When `AUTH_ENABLED=true`, Kanchi requires a valid access token for each `/api` r
 
 - `/api/health`
 - the sign-in routes under `/api/auth`
-- `/metrics`
-- the dashboard files under `/ui`
-- the API description at `/docs` and `/openapi.json`
+- the UI files under `/ui`
+
+`/docs`, `/redoc` and `/openapi.json` also need a sign-in. A browser has no access token for them. So with basic sign-in, the browser asks for the user name and the password of Kanchi. With Google or GitHub only, get `/openapi.json` with an access token.
+
+`/metrics` has its own token. See below.
+
+The WebSocket expects the access token as its first message within 5 seconds. Kanchi closes a connection without a valid token with code 4401. Older clients put the token in the address as `?token=`. Kanchi still accepts this, but addresses end up in logs.
 
 Limits:
 
@@ -139,10 +165,41 @@ curl -s -X POST http://localhost:8765/api/auth/basic/login \
 
 The answer contains `tokens.access_token`.
 
-## CORS and allowed hosts
+## Protect the metrics
 
-`ALLOWED_ORIGINS` lists the web origins that can call the API from a browser. An origin is a scheme, a host and a port, for example `https://kanchi.example.com`. When it is empty, Kanchi allows each origin. The dashboard comes from the same origin as the API, so it needs no entry.
+`/metrics` needs no sign-in, also when authentication is on. It shows task names, worker host names and queue names. To protect it, set `METRICS_AUTH_TOKEN` to a random value. Then Prometheus must send it:
+
+```yaml
+scrape_configs:
+  - job_name: kanchi
+    authorization:
+      credentials: paste-the-value-of-METRICS_AUTH_TOKEN
+    static_configs:
+      - targets: ["kanchi:8765"]
+```
+
+A request without the token gets HTTP 401.
+
+## Origins and allowed hosts
+
+`ALLOWED_ORIGINS` lists the web origins that can call the API and open the WebSocket from a browser. An origin is a scheme, a host and a port, for example `https://tools.example.com`.
+
+- When it is empty, only the UI that Kanchi serves can do this. The UI comes from the same origin as the API, so it needs no entry.
+- Set it only when a page on another origin must call Kanchi, for example a UI on a different host name.
+- `*` allows each origin, but without credentials.
+
+The WebSocket checks the `Origin` header of each browser. It accepts the origin when its host and port are the same as the `Host` or `X-Forwarded-Host` header, or when the origin is in `ALLOWED_ORIGINS`. It ignores the scheme, because a proxy often ends HTTPS. A client without an `Origin` header, such as a script, is not a browser, and the WebSocket accepts it.
 
 `ALLOWED_HOSTS` lists the host names that Kanchi answers. A request with another `Host` header gets the error 400. When it is empty, Kanchi answers each host name. Include each name that people, proxies and health checks use. You can write `*.example.com`.
 
-Kanchi does not check the origin of a WebSocket connection. Only authentication protects the WebSocket.
+## Security headers
+
+Kanchi adds these headers to each answer:
+
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `X-Frame-Options: DENY`, so no other site can show Kanchi in a frame
+- `Content-Security-Policy`. The UI may run only its own scripts. API answers may load nothing.
+- `Strict-Transport-Security: max-age=31536000`, only on requests that arrived over HTTPS, or with `X-Forwarded-Proto: https`
+
+The policy of the UI allows the Google fonts that the UI uses and images from any HTTPS host, for the avatars of Google and GitHub users. The pages at `/docs` and `/redoc` may load their files from `cdn.jsdelivr.net`.

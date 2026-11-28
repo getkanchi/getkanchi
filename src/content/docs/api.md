@@ -63,13 +63,22 @@ These routes give the data that the UI shows. Each list takes `environment=<id>`
 | `POST /api/issues/<id>/resolve`, `/ignore`, `/reopen` | Change the state of an issue |
 | `GET /api/events/recent` | The task list of the **Executions** page, with `search`, `filters`, `start_time`, `end_time`, `page` and `limit` |
 | `GET /api/events/<task ID>` | Each stored event of a task |
+| `GET /api/tasks/<task ID>/lineage` | The whole chain of retries and reruns that the task belongs to, in one answer |
 | `GET /api/workers` | The workers |
-| `GET /api/queues` | The queues and their depth |
+| `GET /api/queues` | The queues and their depth, each with `attention`: Kanchi's verdict on whether it needs a look |
 | `GET /api/stuck-tasks` | The stuck tasks |
 | `POST /api/tasks/<task ID>/rerun/preflight` | The rerun review of one task: inputs, queue and state |
 | `POST /api/tasks/<task ID>/rerun` | Rerun one task with its captured inputs |
 
 `filters` uses the filter language of the **Executions** page, for example `state:is:failed`. Separate filters with `;`.
+
+In a task, `queue` and `routing_key` are `null` when Celery did not report them. A `task-sent` event has no `hostname`; its sender is in `sent_by`. The `state` of a task can also be `ENDED`. [Find a task](/docs/find-a-task/) tells you what the states mean.
+
+Other rules for scripts:
+
+- Creating or renaming a Slack webhook, a webhook endpoint or an environment to a name that is taken gets HTTP 409 with a sentence that says so.
+- `GET /api/config/settings` lists the settings that you can change. Keys that start with `system.` belong to Kanchi itself, for example the installation ID. The API does not list them, answers 404 when you read one, and 403 when you change or delete one.
+- A request that changes something must not come from a browser page on another origin, unless that origin is in `ALLOWED_ORIGINS`. Scripts send no `Origin` header and are not affected.
 
 A rerun through the API takes the same path as a rerun from the UI. It sends only a task that is ready to rerun. A task that needs input gets an error. To rerun with changed inputs, use `POST /api/task-actions/rerun/preflight` and `POST /api/task-actions/rerun`, as the review does.
 
@@ -88,7 +97,7 @@ These routes still work. They will go away in a later version.
 The UI gets live updates over a WebSocket at `/ws`. The protocol is written down in the file `docs/websocket-protocol.md` in the Kanchi repository. This is a short overview.
 
 1. Connect to `ws://<host>/ws`, or `wss://` behind HTTPS. A browser must connect from an allowed origin.
-2. When authentication is on, send `{"type": "auth", "token": "<access token>"}` as the first message, within 5 seconds. Kanchi answers `{"type": "auth_ok"}`.
+2. When authentication is on, send `{"type": "auth", "token": "<access token>"}` as the first message, within 5 seconds, or send the token in an `Authorization: Bearer` header when you connect. Kanchi answers `{"type": "auth_ok"}` to the message. Kanchi does not accept a token in the address (`?token=`).
 3. Send `{"type": "hello", "protocol": 2, "environment": null}`. Kanchi answers with `hello_ok`.
 4. Load what you show from the REST API.
 5. Apply each `batch` that arrives. A batch holds task events, worker events, progress, task actions, queue depth, stuck tasks and issues, in order.
@@ -108,7 +117,7 @@ Close codes:
 | Code | Meaning |
 | --- | --- |
 | 1013 | Too many connections (`MAX_WS_CLIENTS`) |
-| 4401 | The sign-in failed or is missing |
+| 4401 | The sign-in failed or is missing, or the session ended: the user signed out, or the session expired. Get a new token and connect again. |
 | 4408 | The client did not read fast enough |
 
 `GET /api/websocket/message-types` lists the message types.

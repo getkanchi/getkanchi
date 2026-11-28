@@ -12,39 +12,52 @@ const { title, description, type } = Astro.props;
 ---
 
 <Base title={title} description={description} type={type}>
-  <div class="border-b border-line"><Nav /></div>
-  <div class="wrap grid gap-x-14 lg:grid-cols-[13rem_minmax(0,1fr)]">
-    <div class="pt-10 text-sm lg:sticky lg:top-0 lg:self-start lg:py-12">
-      <slot name="aside" />
-    </div>
-    <main class="min-w-0 py-8 lg:py-12">
-      <slot />
-    </main>
-  </div>
-  <div class="mt-16 border-t border-line"><Footer /></div>
+  <Nav />
+  <main class="wrap pt-10 pb-20 lg:pt-14">
+    <slot />
+  </main>
+  <Footer />
 </Base>
 
 <style is:global>
-  .release-meta {
+  /* A release as a log entry: version and date in a mono column, the notes beside them. */
+  .entry {
+    display: grid;
+    gap: 0.75rem 3.5rem;
+  }
+  @media (min-width: 64rem) {
+    .entry {
+      grid-template-columns: 11rem minmax(0, 1fr);
+    }
+  }
+  .entry-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 1.25rem;
+    align-content: start;
+    gap: 0.25rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
     color: var(--muted);
   }
   @media (min-width: 64rem) {
-    .release-meta {
+    .entry-meta {
       display: grid;
+      position: sticky;
+      top: 1.5rem;
+      padding-top: 0.35rem;
     }
   }
-  .release-meta a {
-    transition: color 0.15s;
-  }
-  .release-meta a:hover {
+  .entry-meta .version {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
     color: var(--fg);
   }
-  .release-meta .version {
-    font-family: var(--font-mono);
-    font-size: 13px;
+  .entry-meta a {
+    transition: color 0.15s;
+  }
+  .entry-meta a:hover {
     color: var(--fg);
   }
 </style>

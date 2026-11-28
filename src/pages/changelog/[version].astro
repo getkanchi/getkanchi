@@ -34,19 +34,42 @@ const { version, title, description } = release.data;
   description={description ?? title}
   type="article"
 >
-  <div slot="aside" class="release-meta">
-    <a href="/changelog/">← Changelog</a>
-    <span class="version lg:mt-4">{version}</span>
-    <time datetime={release.data.date}>{releaseDate(release)}</time>
-    {version && <a href={releaseUrl(version)}>GitHub release</a>}
+  <div class="entry">
+    <p class="entry-meta">
+      <a href="/changelog/" class="mb-2 max-lg:hidden">← Changelog</a>
+      <span class="version">{version}</span>
+      <time datetime={release.data.date} title={releaseDate(release)}>{release.data.date}</time>
+      {version && <a href={releaseUrl(version)}>GitHub release</a>}
+    </p>
+    <div class="min-w-0">
+      <p class="mono mb-5 text-[12px] text-faint lg:hidden">
+        <a href="/changelog/" class="transition-colors hover:text-fg">Changelog</a>
+        <span aria-hidden="true"> / </span>{version}
+      </p>
+      <article class="prose">
+        <h1>{title}</h1>
+        <Content />
+      </article>
+      <nav aria-label="Older and newer release" class="mt-16 grid max-w-[42rem] gap-3 sm:grid-cols-2">
+        {
+          older ? (
+            <a href={releaseHref(older)} class="pager-link">
+              <span class="mono">← Older · {older.data.version}</span>
+              {older.data.title}
+            </a>
+          ) : (
+            <span class="max-sm:hidden" />
+          )
+        }
+        {
+          newer && (
+            <a href={releaseHref(newer)} class="pager-link sm:text-right">
+              <span class="mono">Newer · {newer.data.version} →</span>
+              {newer.data.title}
+            </a>
+          )
+        }
+      </nav>
+    </div>
   </div>
-
-  <article class="prose">
-    <h1>{title}</h1>
-    <Content />
-  </article>
-  <nav aria-label="Older and newer release" class="mt-16 flex max-w-[44rem] justify-between gap-6 border-t border-line pt-6 text-sm">
-    {older ? <a href={releaseHref(older)} class="text-muted transition-colors hover:text-fg">← {older.data.version ?? older.data.title}</a> : <span />}
-    {newer ? <a href={releaseHref(newer)} class="text-right text-muted transition-colors hover:text-fg">{newer.data.version ?? newer.data.title} →</a> : <span />}
-  </nav>
 </Changelog>

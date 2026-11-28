@@ -1,12 +1,7 @@
 ---
 import { render } from "astro:content";
 import Changelog from "../../layouts/Changelog.astro";
-import {
-  allReleases,
-  releaseDate,
-  releaseHref,
-  releaseSlug,
-} from "../../lib/changelog";
+import { allReleases, releaseHref, releaseSlug } from "../../lib/changelog";
 import { LINKS, releaseUrl } from "../../lib/links";
 
 const [latest, ...earlier] = await allReleases();
@@ -17,22 +12,26 @@ const { Content } = latest ? await render(latest) : { Content: undefined };
   title="Changelog · Kanchi"
   description="What changed in each Kanchi release: new features, fixes and upgrade notes, newest first."
 >
-  <div slot="aside" class="release-meta">
-    <a href="/changelog/rss.xml">RSS feed</a>
-    <a href={LINKS.releases}>Releases on GitHub</a>
-  </div>
-
-  <div class="prose">
-    <h1>Changelog</h1>
-    <p>What changed in each Kanchi release, newest first. The newest is in full; the others are one click away.</p>
-  </div>
+  <header class="entry">
+    <div class="max-lg:hidden" aria-hidden="true"></div>
+    <div class="max-w-[42rem]">
+      <h1 class="title-1 text-[clamp(1.75rem,3vw,2.25rem)]!">Changelog</h1>
+      <p class="mt-4 text-[17px] leading-[1.6] text-fg text-pretty">
+        What changed in each Kanchi release, newest first. The newest is in full; the others are one click away.
+      </p>
+      <p class="mono mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-muted">
+        <a href="/changelog/rss.xml" class="transition-colors hover:text-fg">RSS feed</a>
+        <a href={LINKS.releases} class="transition-colors hover:text-fg">Releases on GitHub</a>
+      </p>
+    </div>
+  </header>
 
   {
     latest && Content && (
-      <article id={releaseSlug(latest)} class="mt-12 max-w-[44rem] border-t border-line pt-10">
-        <p class="release-meta mb-3 flex! flex-wrap gap-x-4 text-sm">
+      <article id={releaseSlug(latest)} class="entry mt-12 border-t border-line pt-10">
+        <p class="entry-meta">
           <span class="version">{latest.data.version}</span>
-          <time datetime={latest.data.date}>{releaseDate(latest)}</time>
+          <time datetime={latest.data.date}>{latest.data.date}</time>
           {latest.data.version && <a href={releaseUrl(latest.data.version)}>GitHub release</a>}
         </p>
         <div class="prose">
@@ -47,17 +46,17 @@ const { Content } = latest ? await render(latest) : { Content: undefined };
 
   {
     earlier.length > 0 && (
-      <section class="mt-16 max-w-[44rem] border-t border-line pt-10" aria-labelledby="earlier">
-        <h2 id="earlier" class="text-xl font-semibold tracking-[-0.02em]">
+      <section class="entry mt-16 border-t border-line pt-10" aria-labelledby="earlier">
+        <h2 id="earlier" class="mono text-[12px] text-muted lg:pt-1">
           Earlier releases
         </h2>
-        <ol class="releases mt-4">
+        <ol class="releases max-w-[42rem]">
           {earlier.map((release) => (
             <li id={releaseSlug(release)}>
               <a href={releaseHref(release)}>
                 <span class="version">{release.data.version}</span>
                 <span class="title">{release.data.title}</span>
-                <time datetime={release.data.date}>{releaseDate(release)}</time>
+                <time datetime={release.data.date}>{release.data.date}</time>
               </a>
             </li>
           ))}
@@ -70,9 +69,11 @@ const { Content } = latest ? await render(latest) : { Content: undefined };
 <style>
   .prose .release-title {
     margin-top: 0;
-    font-size: clamp(1.5rem, 2.6vw, 1.9rem);
-    line-height: 1.12;
-    letter-spacing: -0.035em;
+    padding-top: 0;
+    border-top: 0;
+    font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.05em;
     text-wrap: balance;
   }
   .prose .release-title a {
@@ -81,31 +82,34 @@ const { Content } = latest ? await render(latest) : { Content: undefined };
   .prose .release-title + :global(p) {
     font-size: 1.0625rem;
     line-height: 1.6;
-    color: var(--muted);
+    color: var(--fg);
     text-wrap: pretty;
   }
-  .releases li + li {
-    border-top: 1px solid var(--line);
+  .releases li {
+    border-bottom: 1px solid var(--line);
+  }
+  .releases li:first-child {
+    border-top: 1px solid var(--line-strong);
   }
   .releases a {
     display: grid;
-    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    grid-template-columns: 3.75rem minmax(0, 1fr) auto;
     align-items: baseline;
     gap: 1rem;
-    padding-block: 0.7rem;
+    padding-block: 0.6rem;
     font-size: 0.9375rem;
     line-height: 1.4;
+    color: var(--fg);
   }
-  .releases .version {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    color: var(--muted);
-  }
+  .releases .version,
   .releases time {
-    font-size: 0.875rem;
+    font-family: var(--font-mono);
+    font-size: 12px;
     color: var(--muted);
     white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+  }
+  .releases time {
+    color: var(--faint);
   }
   .releases .title {
     transition: color 0.15s;
@@ -115,7 +119,7 @@ const { Content } = latest ? await render(latest) : { Content: undefined };
   }
   @media (max-width: 30rem) {
     .releases a {
-      grid-template-columns: 3.5rem minmax(0, 1fr);
+      grid-template-columns: 3.25rem minmax(0, 1fr);
       gap: 0.15rem 0.75rem;
     }
     .releases time {

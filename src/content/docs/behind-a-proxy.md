@@ -60,11 +60,11 @@ OAUTH_REDIRECT_BASE_URL=https://kanchi.example.com
 KANCHI_PUBLIC_URL=https://kanchi.example.com
 ```
 
-`proxy_set_header Host $host` sends the public host name to Kanchi. `ALLOWED_HOSTS` must contain it.
+`proxy_set_header Host $host` sends the public host name to Kanchi. `ALLOWED_HOSTS` must contain it. Without `ALLOWED_HOSTS`, Kanchi also answers the host names of `KANCHI_PUBLIC_URL` and `OAUTH_REDIRECT_BASE_URL`, and refuses other names with `400`. Set `ALLOWED_HOSTS` when people or tools reach Kanchi by more names, for example a container or service name.
 
 The UI and the API have the same origin here, so `ALLOWED_ORIGINS` stays empty.
 
-When nginx runs on the same host as Kanchi, Kanchi reads the client address from `X-Forwarded-For`. It uses the address to count failed sign-ins. [Access](/docs/access/) tells you more.
+Kanchi reads the client address from `X-Forwarded-For` only when the request comes from an address in `FORWARDED_ALLOW_IPS`. The default, `127.0.0.1,::1`, fits nginx on the same host. When the proxy runs on another host, in another container or as a Kubernetes ingress, set `FORWARDED_ALLOW_IPS` to its address or network, for example `FORWARDED_ALLOW_IPS=10.0.0.0/8`. Kanchi uses the client address to count failed sign-ins. Until you set it, Kanchi writes a warning that names the value. [Access](/docs/access/) tells you more.
 
 ## Below a path
 
@@ -81,7 +81,7 @@ Kanchi then serves:
 - the WebSocket at `/kanchi/ws`
 - the metrics at `/kanchi/metrics`
 
-The proxy must remove `/kanchi` from the path before it forwards a request. Kanchi adds the path itself when it makes links. In nginx, write `proxy_pass` with a slash after the port:
+The proxy can remove `/kanchi` from the path before it forwards a request, or forward the path as it is. Kanchi answers both. Kanchi adds the path itself when it makes links. To remove the path in nginx, write `proxy_pass` with a slash after the port:
 
 ```nginx
 location /kanchi/ {
@@ -96,7 +96,7 @@ location /kanchi/ {
 }
 ```
 
-The `map` block from the example above must also be in the configuration.
+The `map` block from the example above must also be in the configuration. To forward the path as it is, write `proxy_pass http://127.0.0.1:8765;` without the slash.
 
 If you use Google or GitHub sign-in, include the path in `OAUTH_REDIRECT_BASE_URL`, for example `https://example.com/kanchi`. Register the callback address with the path too. Include the path in `KANCHI_PUBLIC_URL` as well, so that links in Slack messages and webhooks work.
 

@@ -58,7 +58,7 @@ curl -X PUT http://localhost:8765/api/config/settings/data_retention.task_daily_
 - workflows, Slack webhooks and webhook endpoints
 - environments
 - users
-- the names, descriptions and tags in the Task Registry
+- the names, descriptions and tags on the **Task types** page
 - issues that still have a stored failure, and ignored issues
 - the resolved marks, the retry links and the rerun links of tasks
 
@@ -92,4 +92,4 @@ A cleanup deletes rows in steps of 5,000 and commits each step. New events are w
 - Run it daily, so that each run deletes a small amount.
 - Select a time with few tasks.
 
-Each Kanchi process checks the schedule. When you run a standby process on PostgreSQL or MySQL, two processes can start the same scheduled cleanup at the same minute.
+Only the Kanchi process that ingests events runs scheduled cleanups. A standby process on PostgreSQL or MySQL skips them, so two processes never start the same cleanup. **Run cleanup now** runs on the process that you reach.

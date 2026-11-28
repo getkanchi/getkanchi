@@ -1,92 +1,58 @@
 ---
 title: Kubernetes
-description: Deploy Kanchi on Kubernetes with the manifests in the Kanchi repository, and the changes that they need first.
+description: Deploy Kanchi on Kubernetes with the manifests in the Kanchi repository, what they set up, and what to replace before you apply them.
 group: Run
-order: 5
+order: 6
 ---
 
-The Kanchi repository has example manifests in the folder `k8s-manifests`. This page tells you what each file does and what to change before you apply them.
+The Kanchi repository has example manifests in the folder `k8s-manifests`. They run one Kanchi pod with basic sign-in, HTTPS on the Ingress and SQLite on a volume. This page tells you what each file does and what to replace before you apply them.
+
+The manifests were not applied to a cluster after their last change. Run `kubectl apply --dry-run=server` against your cluster first.
 
 ## The files
 
 | File | Content |
 | --- | --- |
-| `deploy.yml` | A Deployment with one Kanchi container on port 8765, with health probes on `/api/health` |
+| `deploy.yml` | A Deployment with one Kanchi container on port 8765, with probes on `/api/health` |
 | `service.yml` | A ClusterIP Service `kanchi` on port 8765 |
-| `pvc.yml` | A PersistentVolumeClaim `kanchi-data` of 5 GiB, mounted at `/data` |
-| `secret.yml` | A Secret `kanchi-secret` with the basic sign-in password |
-| `ingress.yml` | An Ingress for one host name, to the Service on port 8765 |
+| `pvc.yml` | A PersistentVolumeClaim `kanchi-data` of 5 GiB, `ReadWriteOnce`, mounted at `/data` |
+| `secret.yml` | A Secret `kanchi-secret` with the broker URL, the session key and the password hash |
+| `ingress.yml` | An Ingress for one host name, with TLS, to the Service on port 8765 |
 
-The files contain placeholders in double braces, for example `{{YOUR_K8S_NAMESPACE}}`. Replace each placeholder before you apply a file.
+## What the manifests set up
 
-## Change these first
+- **One pod, `strategy: Recreate`.** Kubernetes stops the old pod before it starts the new one. So two pods never read events or share the SQLite file.
+- **SQLite on the volume.** `DATABASE_URL` is `sqlite:////data/kanchi.db`.
+- **Secrets in a Secret.** The broker URL, `SESSION_SECRET_KEY` and `BASIC_AUTH_PASSWORD_HASH` come from `kanchi-secret`.
+- **Sign-in on.** Basic sign-in with a PBKDF2 password hash.
+- **HTTPS only.** The Ingress ends TLS with your certificate and sends HTTP to HTTPS.
+- **A restricted container.** The container runs as user 10001, with a read-only root file system, no extra privileges, no capabilities, the default seccomp profile and no service account token. `/tmp` is an `emptyDir`.
+- **A host check.** `ALLOWED_HOSTS` has the Ingress host, `localhost` and `127.0.0.1`. The probes send `Host: localhost`, and `kubectl port-forward` uses it too.
+- **Long WebSocket connections.** The Ingress sets read and send timeouts of 3600 seconds for ingress-nginx.
 
-### 1. Keep the data
+## Placeholders
 
-The Deployment does not set `DATABASE_URL`. Kanchi then writes its SQLite file inside the container, not on the volume. The data is lost when the pod restarts.
+The files contain placeholders in double braces. Replace each one before you apply a file.
 
-For SQLite on the volume, add this to the `env` list of the container:
+| Placeholder | File | Value |
+| --- | --- | --- |
+| `{{YOUR_K8S_NAMESPACE}}` | All | The namespace |
+| `{{KANCHI_VERSION}}` | `deploy.yml` | The image tag, for example `3.0.0`. Do not use `latest`. |
+| `{{YOUR_KANCHI_USER}}` | `deploy.yml` | The user name for basic sign-in |
+| `{{YOUR_KANCHI_HOST}}` | `deploy.yml`, `ingress.yml` | The DNS name of Kanchi |
+| `{{YOUR_CELERY_BROKER_URL}}` | `secret.yml` | The broker URL, with its credentials |
+| `{{YOUR_SESSION_SECRET}}` | `secret.yml` | The output of `openssl rand -hex 32` |
+| `{{YOUR_KANCHI_PASSWORD_HASH}}` | `secret.yml` | The password hash. [Access](/docs/access/) shows how to make it. |
+| `{{YOUR_K8S_STORAGE_CLASS}}` | `pvc.yml` | The storage class. Remove the line to use the default class. |
+| `{{YOUR_INGRESS_CONTROLLER_CLASS}}` | `ingress.yml` | The Ingress class, for example `nginx` |
+| `{{YOUR_TLS_SECRET_NAME}}` | `ingress.yml` | A `kubernetes.io/tls` Secret with the certificate, for example from cert-manager |
 
-```yaml
-- name: DATABASE_URL
-  value: sqlite:////data/kanchi.db
-```
-
-For PostgreSQL or MySQL, set the URL of that database. [Database](/docs/database/) lists the URL forms. You then do not need `pvc.yml`.
-
-### 2. Run one pod at a time
-
-Kanchi must run as one instance. Two pods store each event twice and run each workflow twice. Keep `replicas: 1`.
-
-The Deployment uses a rolling update. During an update, the old pod and the new pod run at the same time. Replace the `strategy` block:
-
-```yaml
-strategy:
-  type: Recreate
-```
-
-### 3. Select the access mode of the volume
-
-`pvc.yml` asks for `ReadWriteMany`. For SQLite, use `ReadWriteOnce` on a block volume. SQLite does not work reliably on network file systems such as NFS.
-
-### 4. Set a fixed session key
-
-Without `SESSION_SECRET_KEY`, each pod start signs out all users. Add the key to `secret.yml`:
-
-```yaml
-stringData:
-  BASIC_AUTH_PASSWORD: "your password"
-  SESSION_SECRET_KEY: "output of openssl rand -hex 32"
-```
-
-Then add it to the `env` list of the container:
-
-```yaml
-- name: SESSION_SECRET_KEY
-  valueFrom:
-    secretKeyRef:
-      name: kanchi-secret
-      key: SESSION_SECRET_KEY
-```
-
-### 5. Check the sign-in settings
-
-The Deployment turns on authentication with basic sign-in. It reads the password in plain text from the Secret. You can use `BASIC_AUTH_PASSWORD_HASH` instead. [Access](/docs/access/) shows how to make the hash.
-
-To turn off sign-in, set `AUTH_ENABLED` to `"false"`. Then each person who can reach the Service has full access.
-
-### 6. Pin the image
-
-The Deployment uses `getkanchi/kanchi:latest` with `imagePullPolicy: Always`. Each pod start can then pull a new version and run its migrations. Use a version tag, for example `getkanchi/kanchi:2.1.0`.
+The annotations in `ingress.yml` are for ingress-nginx. Change them for another controller.
 
 ## Apply
 
 ```
-kubectl apply -f k8s-manifests/secret.yml
-kubectl apply -f k8s-manifests/pvc.yml
-kubectl apply -f k8s-manifests/deploy.yml
-kubectl apply -f k8s-manifests/service.yml
-kubectl apply -f k8s-manifests/ingress.yml
+kubectl apply -f secret.yml -f pvc.yml -f deploy.yml -f service.yml -f ingress.yml
 ```
 
 Without an Ingress, forward the port of the Service:
@@ -97,27 +63,31 @@ kubectl -n <namespace> port-forward service/kanchi 8765:8765
 
 Then open `http://localhost:8765/ui`.
 
-## The Ingress
+## Add these if you need them
 
-- The file sets the class with the annotation `kubernetes.io/ingress.class`. Kubernetes replaced this annotation with the field `spec.ingressClassName`. Use the field if your controller needs it.
-- The file turns off the HTTPS redirect for ingress-nginx. Add a `tls` section and remove these annotations to serve HTTPS.
-- The WebSocket at `/ws` must pass through the Ingress. ingress-nginx passes WebSockets without more settings.
-- To publish Kanchi below a path, read [Behind a proxy](/docs/behind-a-proxy/). The Ingress must then remove the path before it forwards a request.
+- **PostgreSQL or MySQL.** Add `DATABASE_URL` to `kanchi-secret`. In `deploy.yml`, replace the plain `DATABASE_URL` value with a `secretKeyRef`. You then do not need `pvc.yml`. [Database](/docs/database/) lists the URL forms.
+- **Protected metrics.** Add `METRICS_AUTH_TOKEN` to the Secret and to the `env` list. [Metrics](/docs/metrics/) tells you more.
+- **A path prefix.** Set `KANCHI_ROOT_PATH`, for example `/kanchi`. The Ingress must then remove the prefix before it forwards a request. [Behind a proxy](/docs/behind-a-proxy/) tells you more.
+- **Google or GitHub sign-in.** `OAUTH_REDIRECT_BASE_URL` is already `https://{{YOUR_KANCHI_HOST}}`. Add the provider settings and `ALLOWED_EMAIL_PATTERNS`. [Access](/docs/access/) tells you more.
 
-## Allowed hosts and probes
+## Keep one pod
 
-When you set `ALLOWED_HOSTS`, Kanchi answers only those host names. The probes of the kubelet send the IP address of the pod as the host name. Kanchi then rejects them and Kubernetes restarts the pod.
+Keep `replicas: 1`.
 
-Add a `Host` header with an allowed name to both probes:
+On PostgreSQL and MySQL, a second pod does not store events twice: only one pod reads events, and the other one waits. But the second pod sends no live updates and does not know the workers, the queues or the stuck tasks. A Service sends each browser to any pod, so some browsers get a UI without live data. [Ingest and health](/docs/ingest/) tells you more.
 
-```yaml
-livenessProbe:
-  httpGet:
-    path: /api/health
-    port: 8765
-    httpHeaders:
-      - name: Host
-        value: localhost
-```
+On SQLite, two pods must never run. `Recreate` makes sure of this during a rollout.
 
-Then include `localhost` in `ALLOWED_HOSTS`. Do the same for `readinessProbe`.
+## Probes
+
+The probes call `/api/health`. It answers HTTP 200 also when Kanchi cannot reach the broker, and reports this as `"status": "degraded"` in the body. So the probes restart Kanchi only when the server does not answer, not when the broker is down. This is on purpose: a restart does not fix a broker. Alert on the body or on the metrics instead.
+
+`terminationGracePeriodSeconds` is 30. Before Kanchi stops, it writes the events that it holds, for up to 10 seconds.
+
+## Upgrade from the earlier manifests
+
+- The broker URL moved into `kanchi-secret`, with `SESSION_SECRET_KEY` and `BASIC_AUTH_PASSWORD_HASH`. The hash replaces the plain-text `BASIC_AUTH_PASSWORD`.
+- `DATABASE_URL` now points at the volume. If your earlier pod ran without it, its SQLite database was inside the container and was not kept.
+- The volume claim asks for `ReadWriteOnce`. An existing `ReadWriteMany` claim keeps working.
+- The Ingress uses `spec.ingressClassName` and TLS instead of the old class annotation and plain HTTP.
+- The container runs as user 10001 with a read-only root file system. This was not tested with the published image. If your nodes cannot run it so, relax the `securityContext` of the container.

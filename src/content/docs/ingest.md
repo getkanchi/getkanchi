@@ -60,7 +60,13 @@ On RabbitMQ, Kanchi's event queue is durable and has a fixed name, for example `
 - The queue stays for one hour after Kanchi disconnects (`KANCHI_EVENT_QUEUE_EXPIRES_SECONDS`). When Kanchi connects again or restarts within that time, it reads the events that waited.
 - The receiver waits for room as long as an event can wait in the queue: 5 minutes by default.
 
-Kanchi makes the name from the database URL and the queue settings. Two Kanchi installations with the same database URL share one queue, and each gets half the events. Give each installation its own database URL. Set `KANCHI_EVENT_QUEUE_EXPIRES_SECONDS=0` to get a new queue for each connection, deleted at disconnect, as in Kanchi 2.1.
+Kanchi makes the name from an installation ID, the database URL and the queue settings. The first start makes the installation ID, a random value, and stores it in the database. So processes that share a database share the queue, and two installations get two queues, also when their database URLs are the same, as with the default SQLite path in every container.
+
+A copy of the database carries the ID with it, for example a restored backup or a staging database made from production. When the copy is reached by another URL, it still gets its own queue. When two installations on one broker use a copy of the same database with the same URL, they share one queue and each gets part of the events. Then set `KANCHI_EVENT_QUEUE_NAME` on one of them: its queue is then `celeryev.<name>`.
+
+Set `KANCHI_EVENT_QUEUE_EXPIRES_SECONDS=0` to get a new queue for each connection, deleted at disconnect, as in Kanchi 2.1.
+
+The installation ID is not a setting: the settings API does not show it, and you cannot change it there.
 
 The RabbitMQ side of ingest has not run against a real RabbitMQ yet. Only its tests with a simulated broker pass.
 
@@ -69,8 +75,10 @@ The RabbitMQ side of ingest has not run against a real RabbitMQ yet. Only its te
 `GET /api/health` needs no sign-in. It answers with HTTP 200 and a body such as:
 
 ```json
-{"status":"healthy","monitor_running":true,"broker_connected":true,"last_event_at":null,"workers_online":0,"workers":0,"connections":0,"uptime_seconds":5,"api_version":"0.1.0"}
+{"status":"healthy","monitor_running":true,"broker_connected":true,"last_event_at":null,"workers_online":0,"workers":0,"connections":0,"uptime_seconds":5,"api_version":"0.1.0","tasks_recorded":false}
 ```
+
+`tasks_recorded` says whether Kanchi has ever stored a task. The UI uses it to show the first-run checks on a new install. It is `null` when Kanchi cannot ask the database.
 
 `status` is `degraded` in these cases:
 
@@ -79,7 +87,18 @@ The RabbitMQ side of ingest has not run against a real RabbitMQ yet. Only its te
 - The queue in memory is full.
 - Events wait longer than 60 seconds to be written (`KANCHI_HEALTH_MAX_LAG_SECONDS`).
 
-The answer is HTTP 200 also when the status is `degraded`. A container health check or a Kubernetes probe that tests only the HTTP status sees a running server, not a working ingest. To alert on ingest, read `status`, or use the metrics.
+The answer is HTTP 200 also when the status is `degraded`. A container health check or a Kubernetes probe that tests only the HTTP status sees a running server, not a working ingest. This is on purpose: Kanchi has no readiness endpoint that fails when it is degraded. Such a probe would take Kanchi out of service, and its UI away, when the broker is down, which is exactly when you need to look at it.
+
+Alert on ingest with the metrics instead:
+
+| Alert when | Metric |
+| --- | --- |
+| Kanchi has not read from the broker for some minutes | `max(kanchi_broker_connected) == 0` |
+| Events wait too long to be written | `max(kanchi_ingest_oldest_wait_seconds) > 60` |
+| Events are dropped | `increase(kanchi_ingest_events_dropped_total[10m]) > 0` |
+| No process ingests, or two do | `sum(kanchi_ingest_leader) != 1` |
+
+Use `max` and `sum` over all Kanchi processes, because a standby reports `kanchi_broker_connected` 0. A monitor that reads JSON can also check that `status` is `healthy`.
 
 `GET /api/health/details` adds the Python version, the platform, the masked broker and database URLs, and an `ingest` section with the queue depth, the lag, the events written and dropped, and the reason when Kanchi falls behind. It needs a sign-in when authentication is on.
 
@@ -105,6 +124,8 @@ A standby serves the API and the stored data, but:
 
 So a load balancer that sends browsers to a standby gives them a UI without live data. Run one process, and use a standby only to take over. On SQLite, there is no lock: run one process only.
 
+The scheduled [retention](/docs/retention/) cleanups also run only on the process that ingests, so a standby never runs the same cleanup at the same time.
+
 ## Stop Kanchi cleanly
 
 When Kanchi gets SIGTERM, it stops in this order:
@@ -128,6 +149,8 @@ If events are left, the log shows `Ingest stopped with ... events not written`, 
 
 | Metric | Watch for |
 | --- | --- |
+| `kanchi_broker_connected` | `0` while the receiver connects or reconnects, when the broker is down, and on a standby. The same rule as `broker_connected` in `/api/health`. |
+| `kanchi_ingest_oldest_wait_seconds` | How long the oldest event in the queue in memory has waited to be written. It grows also while nothing is written. Above `KANCHI_HEALTH_MAX_LAG_SECONDS`, `/api/health` reports `degraded`. |
 | `kanchi_ingest_lag_seconds` | The age of the oldest event in the last batch. A value that grows means that Kanchi falls behind. |
 | `kanchi_ingest_events_dropped_total` | Any increase. `reason` tells you why. |
 | `kanchi_ingest_receiver_blocked` | `1` while the receiver waits for room |

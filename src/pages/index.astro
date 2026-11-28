@@ -1,0 +1,227 @@
+---
+import Footer from "../components/Footer.astro";
+import Motion from "../components/Motion.astro";
+import Nav from "../components/Nav.astro";
+import Shot from "../components/Shot.astro";
+import Base from "../layouts/Base.astro";
+import { CLOSING, FACTS, HEADLINE, HERO_SHOT, INTRO, SETUP, STEPS } from "../lib/content";
+import { LINKS } from "../lib/links";
+import { SITE } from "../lib/site";
+
+// The headline one sentence to a line, each word numbered for its turn to come in.
+let n = 0;
+const sentences = HEADLINE.split(/(?<=\.) /).map((sentence) => sentence.split(" ").map((word) => ({ word, i: n++ })));
+
+const SIZES = "(min-width: 1216px) 784px, (min-width: 1024px) 60vw, 92vw";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Kanchi",
+  description: SITE.description,
+  url: SITE.url,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Linux, macOS, Windows (Docker)",
+  softwareVersion: SITE.version,
+  license: "https://opensource.org/licenses/MIT",
+  codeRepository: LINKS.repo,
+  downloadUrl: "https://hub.docker.com/r/getkanchi/kanchi",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+};
+---
+
+<Base title="Kanchi: see every Celery task, rerun the failed ones" jsonLd={jsonLd} motion>
+  <div id="top">
+    <Nav home="#top" />
+    <main>
+      <section id="tour" class="wrap grid gap-x-20 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside class="max-lg:hidden lg:sticky lg:top-0 lg:-mt-16 lg:flex lg:h-svh lg:flex-col lg:justify-center">
+          <ol class="steps" aria-label="On this page">
+            {
+              STEPS.map((step) => (
+                <li>
+                  <a href={`#${step.id}`} data-step={step.id}>
+                    {step.nav}
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </aside>
+        <div>
+          <section id="intro" class="pt-10 pb-12 lg:pt-20 lg:pb-16">
+            <h1
+              class="words text-[clamp(2.4rem,5.6vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance"
+              aria-label={HEADLINE}
+            >
+              {
+                sentences.map((sentence) => (
+                  <span class="block" aria-hidden="true">
+                    {sentence.map(({ word, i }) => (
+                      <>
+                        <span style={`--i: ${i}`}>{word}</span>{" "}
+                      </>
+                    ))}
+                  </span>
+                ))
+              }
+            </h1>
+            <p class="mt-7 max-w-[36rem] text-[17px] leading-[1.6] text-muted text-pretty">{INTRO}</p>
+            <div class="mt-9 flex flex-wrap gap-3">
+              <a href={LINKS.start} class="btn btn-solid">Run it with Docker</a>
+              <a href={LINKS.repo} class="btn btn-line">View on GitHub</a>
+            </div>
+            <Shot name={HERO_SHOT.shot} alt={HERO_SHOT.alt} sizes={SIZES} eager class="mt-12 lg:mt-14" />
+          </section>
+          {
+            STEPS.map((step) => (
+              <article id={step.id} class="flex flex-col justify-center py-12 lg:min-h-[92svh] lg:py-16">
+                <h2 class="text-[clamp(1.7rem,3.2vw,2.5rem)] leading-[1.06] font-semibold tracking-[-0.04em]">
+                  {step.title}
+                </h2>
+                <p class="mt-4 max-w-[36rem] text-[17px] leading-[1.6] text-muted text-pretty">{step.text}</p>
+                <Shot name={step.shot} alt={step.alt} sizes={SIZES} class="mt-9" />
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section id="setup" class="wrap pt-20 sm:pt-32">
+        <div class="grid gap-x-20 gap-y-12 border-t border-line pt-10 lg:grid-cols-2 lg:pt-14">
+          <div>
+            <h2 class="max-w-[14ch] text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.04] font-semibold tracking-[-0.045em]">
+              {SETUP.title}
+            </h2>
+            <p class="mt-6 max-w-[34rem] text-[17px] leading-[1.6] text-muted text-pretty">{SETUP.text}</p>
+            <p class="mt-4 max-w-[34rem] text-[17px] leading-[1.6] text-muted text-pretty" set:html={SETUP.rule} />
+            <a href={LINKS.start} class="btn btn-line mt-8">Quickstart</a>
+          </div>
+          <ol class="setup">
+            {
+              SETUP.lines.map((line) => (
+                <li>
+                  <code>{line.code}</code>
+                  <span>{line.text}</span>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </section>
+
+      <section class="wrap pt-20 pb-24 sm:pt-28 sm:pb-36">
+        <dl class="grid gap-x-12 gap-y-10 border-t border-line pt-10 sm:grid-cols-2 lg:grid-cols-3">
+          {
+            FACTS.map((fact) => (
+              <div>
+                <dt class="font-medium tracking-[-0.01em]">{fact.term}</dt>
+                <dd class="mt-2 leading-[1.6] text-muted text-pretty">{fact.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="wrap pb-28 sm:pb-40">
+        <h2 class="max-w-[16ch] text-[clamp(2rem,5vw,3.75rem)] leading-[1.03] font-semibold tracking-[-0.045em]">
+          {CLOSING}
+        </h2>
+        <div class="mt-9 flex flex-wrap gap-3">
+          <a href={LINKS.start} class="btn btn-solid">Run it with Docker</a>
+          <a href={LINKS.docs} class="btn btn-line">Read the docs</a>
+        </div>
+      </section>
+    </main>
+    <div class="border-t border-line"><Footer /></div>
+  </div>
+  <Motion />
+</Base>
+
+<style>
+  #setup p code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    color: var(--fg);
+  }
+
+  /* The whole setup in one box: one line per step, the command in the mono face. */
+  .setup {
+    align-self: start;
+    padding: 0.5rem 1.5rem;
+    border-radius: 0.875rem;
+    background: var(--soft);
+    box-shadow: inset 0 0 0 1px var(--line);
+    counter-reset: line;
+  }
+  .setup li {
+    display: grid;
+    gap: 0.2rem;
+    padding-block: 0.85rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+  .setup li + li {
+    border-top: 1px solid var(--line);
+  }
+  .setup code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .setup span {
+    color: var(--muted);
+  }
+
+  .steps a {
+    display: flex;
+    align-items: center;
+    padding-block: 0.4rem;
+    font-size: 0.9375rem;
+    color: var(--faint);
+    transition: color 0.3s;
+  }
+  .steps a::before {
+    content: "";
+    width: 0;
+    height: 1px;
+    margin-right: 0;
+    background: var(--fg);
+    transition:
+      width 0.3s,
+      margin-right 0.3s;
+  }
+  .steps a:hover {
+    color: var(--muted);
+  }
+  .steps a[aria-current] {
+    color: var(--fg);
+  }
+  .steps a[aria-current]::before {
+    width: 1.25rem;
+    margin-right: 0.75rem;
+  }
+</style>
+
+<script is:inline>
+  // The step in the middle of the window is the current one in the list.
+  const links = new Map([...document.querySelectorAll(".steps a[data-step]")].map((a) => [a.dataset.step, a]));
+  const watcher = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        for (const [id, link] of links) {
+          if (id === entry.target.id) link.setAttribute("aria-current", "step");
+          else link.removeAttribute("aria-current");
+        }
+      }
+    },
+    { rootMargin: "-50% 0px -50% 0px" },
+  );
+  // Back in the introduction, no step is current.
+  for (const id of ["intro", ...links.keys()]) {
+    const section = document.getElementById(id);
+    if (section) watcher.observe(section);
+  }
+</script>

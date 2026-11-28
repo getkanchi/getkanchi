@@ -2,10 +2,10 @@
 title: Report progress
 description: Send progress and named steps from a Celery task to Kanchi with the kanchi-sdk Python package.
 group: Use
-order: 6
+order: 9
 ---
 
-A task can tell Kanchi how far it is. The `kanchi-sdk` package sends a percentage, a message and a list of steps. Kanchi shows them on the task page and in the task table.
+A task can tell Kanchi how far it is. The `kanchi-sdk` package sends a percentage, a message and a list of steps. Kanchi shows them on the task page and in the **Executions** table.
 
 ## Install
 
@@ -95,7 +95,8 @@ The SDK drops a step without `key` or `label`. When you call `define_kanchi_step
 ## What Kanchi shows
 
 - On the task page, **Progress** shows the latest percentage and message. It also shows the steps.
-- In an open row of the task table, **Progress** shows the percentage.
+- In an open row of the **Executions** table, **Progress** shows the percentage.
+- When progress arrives before the `task-started` event, the task page says that a worker runs the task. A worker with the solo pool sends `task-started` only when the task ends.
 
 A step shows as done when one of these is true:
 
@@ -107,7 +108,7 @@ The step of the latest update shows as active. The other steps show as pending.
 
 ## How it works
 
-The SDK sends two custom Celery events, `kanchi-task-progress` and `kanchi-task-steps`. They go through the broker of the Celery app of the task. Kanchi must listen to the same broker.
+The SDK sends two custom Celery events, `kanchi-task-progress` and `kanchi-task-steps`. They go through the broker of the Celery app of the task. Kanchi must listen to the same broker. Kanchi writes them to its database with the other events, in batches.
 
 The SDK never raises an error into your task. When it cannot send an event, it does nothing. To see why, set `KANCHI_SDK_VERBOSE=1` in the environment of the worker. The SDK then writes debug and warning messages to the log.
 

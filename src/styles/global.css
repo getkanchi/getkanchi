@@ -2,35 +2,58 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-/* One colour and its greys. Dark follows the system, like the app. */
+/*
+ * Greys for everything the site says, and colour only where a task state is named.
+ * Light is paper, dark is graphite; both follow the visitor's system, like the app.
+ * The four state colours are the app's own (frontend/app/assets/css/variables.css).
+ */
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #18181b;
-  --muted: #71717a;
-  --faint: #a1a1aa;
-  --line: rgb(0 0 0 / 9%);
-  --soft: #f6f6f7;
+  --bg: #f6f6f3;
+  --surface: #eeeee9;
+  --fg: #1a1a18;
+  --text: #2e2e2b;
+  --muted: #5e5e58;
+  --faint: #8e8e87;
+  --line: rgb(26 26 24 / 12%);
+  --line-strong: rgb(26 26 24 / 24%);
+
+  --failed: hsl(347 77% 40%);
+  --orphaned: hsl(39 90% 28%);
+  --succeeded: hsl(158 64% 28%);
+  --retried: hsl(24 95% 33%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #000000;
-    --fg: #f5f5f5;
-    --muted: #a1a1a1;
-    --faint: #6b6b6b;
-    --line: rgb(255 255 255 / 11%);
-    --soft: #0d0d0d;
+    --bg: #0f100f;
+    --surface: #171817;
+    --fg: #ecece7;
+    --text: #d6d6d0;
+    --muted: #a2a29b;
+    --faint: #6d6d67;
+    --line: rgb(236 236 231 / 10%);
+    --line-strong: rgb(236 236 231 / 22%);
+
+    --failed: hsl(347 77% 64%);
+    --orphaned: hsl(45 85% 62%);
+    --succeeded: hsl(158 64% 52%);
+    --retried: hsl(24 95% 60%);
   }
 }
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-surface: var(--surface);
   --color-fg: var(--fg);
+  --color-text: var(--text);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-line: var(--line);
-  --color-soft: var(--soft);
+  --color-line-strong: var(--line-strong);
+  --color-failed: var(--failed);
+  --color-orphaned: var(--orphaned);
+  --color-succeeded: var(--succeeded);
   --font-sans:
     "Geist Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
@@ -39,165 +62,197 @@
 @layer base {
   html {
     background: var(--bg);
-    color: var(--fg);
+    color: var(--text);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
   }
   body {
     min-height: 100svh;
+    background: var(--bg);
   }
   ::selection {
-    background: var(--fg);
-    color: var(--bg);
+    background: color-mix(in srgb, var(--fg) 18%, transparent);
+    color: var(--fg);
   }
   a,
   button,
-  input {
-    outline-offset: 3px;
+  input,
+  summary {
+    outline-offset: 2px;
   }
   :focus-visible {
-    outline: 1.5px solid var(--fg);
+    outline: 2px solid var(--fg);
+    border-radius: 2px;
   }
 }
 
 @utility wrap {
   width: 100%;
-  max-width: 76rem;
+  max-width: 84rem;
   margin-inline: auto;
-  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+  padding-inline: clamp(1rem, 3vw, 2rem);
 }
 
-/* The two buttons every page uses. */
+/* Monospace is the site's voice for headings, names, times and commands; prose stays in Geist. */
+@utility mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "zero";
+  font-variant-ligatures: none;
+}
+
+/* Headings in the mono face: medium weight, tight, never huge. */
+@utility title-1 {
+  font-family: var(--font-mono);
+  font-size: clamp(1.65rem, 4.2vw, 3.4rem);
+  line-height: 1.08;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  word-spacing: -0.18em;
+  color: var(--fg);
+}
+@utility title-2 {
+  font-family: var(--font-mono);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  word-spacing: -0.15em;
+  color: var(--fg);
+}
+
+/* Links that read as commands: mono, small, square. */
 @utility btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  height: 2.5rem;
-  padding-inline: 1rem;
-  border-radius: 0.625rem;
-  font-size: 0.875rem;
+  gap: 0.6rem;
+  height: 2.375rem;
+  padding-inline: 0.875rem;
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   font-weight: 500;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
+  color: var(--fg);
   white-space: nowrap;
   transition:
     background-color 0.15s,
-    color 0.15s,
-    border-color 0.15s,
-    opacity 0.15s;
-}
-@utility btn-solid {
-  background: var(--fg);
-  color: var(--bg);
+    border-color 0.15s;
   &:hover {
-    opacity: 0.86;
+    border-color: var(--fg);
   }
 }
-@utility btn-line {
-  border: 1px solid var(--line);
-  color: var(--fg);
+@utility btn-fill {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
   &:hover {
-    background: var(--soft);
+    background: var(--text);
+    border-color: var(--text);
   }
 }
 
-/* A screenshot of the app, framed as its window. Used by Shot.astro. */
-.window {
-  position: relative;
-  container-type: inline-size;
-  overflow: hidden;
-  border-radius: clamp(8px, 1.1cqw, 14px);
-  background: var(--soft);
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 30px 60px -30px rgb(0 0 0 / 22%);
+/* A link in running text: an underline that darkens on hover. */
+@utility link {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
 }
-.window img {
+
+/* A state named in text: the app's colour on the word only. */
+.state-failed {
+  color: var(--failed);
+}
+.state-orphaned {
+  color: var(--orphaned);
+}
+.state-succeeded {
+  color: var(--succeeded);
+}
+.state-retried {
+  color: var(--retried);
+}
+
+/*
+ * Machine output (the app's screenshots, the event log, the shell) sits in a near-black pane in
+ * both themes, the colour of the app itself. Inside it, the states take their dark-theme colours.
+ */
+.pane {
+  --pane-fg: #e6e6e1;
+  --pane-muted: #a2a29b;
+  --pane-faint: #6f6f69;
+  --pane-line: rgb(255 255 255 / 7%);
+  --failed: hsl(347 77% 64%);
+  --orphaned: hsl(45 85% 62%);
+  --succeeded: hsl(158 64% 52%);
+  --retried: hsl(24 95% 60%);
+  overflow: hidden;
+  border-radius: 4px;
+  background: #070707;
+  color: var(--pane-fg);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+.pane ::selection {
+  background: rgb(255 255 255 / 22%);
+  color: #fff;
+}
+.pane img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-/*
- * Motion, both once and both off for reduced motion.
- * The headline's words come in from a blur, 70 ms apart (the words are spans written at build time).
- * A screenshot comes into focus when 15% of it is in view (the class "seen" comes from Motion.astro).
- */
-.words span span {
-  display: inline-block;
-  animation: word-in 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
-  animation-delay: calc(var(--i) * 70ms);
-}
-@keyframes word-in {
-  0% {
-    opacity: 0;
-    filter: blur(10px);
-    transform: translateY(0.7em);
-  }
-  50% {
-    opacity: 0.5;
-    filter: blur(5px);
-    transform: translateY(-0.07em);
-  }
-  100% {
-    opacity: 1;
-    filter: blur(0);
-    transform: none;
-  }
-}
-.motion .focus-in {
-  opacity: 0;
-  filter: blur(12px);
-  transform: scale(0.97);
-}
-.motion .focus-in.seen {
-  opacity: 1;
-  filter: blur(0);
-  transform: none;
-  transition:
-    opacity 0.54s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-    filter 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-    transform 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .words span span {
-    animation: none;
-  }
 }
 
-/* The documentation's and the changelog's text: one measure, the page's greys, code in the mono face. */
+/*
+ * The documentation's and the changelog's text. Long pages: Geist at 16px, a 42rem measure,
+ * headings in mono, h2 under a hairline so a page reads as sections.
+ */
 .prose {
-  max-width: 44rem;
-  font-size: 0.9375rem;
-  line-height: 1.65;
-  color: var(--fg);
+  max-width: 42rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text);
 }
 .prose h1 {
-  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
-  line-height: 1.08;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  margin-bottom: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.12;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  color: var(--fg);
+  margin-bottom: 1.25rem;
   text-wrap: balance;
 }
 .prose h2 {
-  font-size: 1.25rem;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-family: var(--font-mono);
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--fg);
   margin-top: 3rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.875rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
   scroll-margin-top: 1.5rem;
 }
 .prose h3 {
   font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  color: var(--fg);
   margin-top: 2rem;
   margin-bottom: 0.5rem;
   scroll-margin-top: 1.5rem;
@@ -211,24 +266,38 @@
 }
 .prose .lead,
 .prose h1 + p {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--fg);
   text-wrap: pretty;
-}
-.prose ul {
-  list-style: disc;
-  padding-left: 1.2rem;
-}
-.prose ol {
-  list-style: decimal;
-  padding-left: 1.4rem;
 }
 .prose li {
   margin-block: 0.3rem;
   padding-left: 0.15rem;
 }
-.prose li::marker {
+.prose ul {
+  list-style: none;
+  padding-left: 1.25rem;
+}
+.prose ul > li {
+  position: relative;
+}
+.prose ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1.05rem;
+  top: 0.78em;
+  width: 0.45rem;
+  height: 1px;
+  background: var(--faint);
+}
+.prose ol {
+  list-style: decimal-leading-zero;
+  padding-left: 2rem;
+}
+.prose ol > li::marker {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
   color: var(--faint);
 }
 .prose h2 + h3 {
@@ -238,8 +307,10 @@
   margin-top: 0;
 }
 .prose a {
+  color: var(--fg);
   text-decoration: underline;
-  text-decoration-color: var(--faint);
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: text-decoration-color 0.15s;
 }
@@ -248,26 +319,30 @@
 }
 .prose strong {
   font-weight: 600;
+  color: var(--fg);
 }
 .prose code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
+  font-size: 0.875em;
+  font-variant-ligatures: none;
 }
 .prose :not(pre) > code {
-  padding: 0.12em 0.36em;
-  border-radius: 0.35rem;
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--fg);
   overflow-wrap: anywhere;
 }
+/* Code reads like a terminal pane: flat, a hairline on the left, one size smaller. */
 .prose pre {
   overflow-x: auto;
-  padding: 0.9rem 1.1rem;
-  border-radius: 0.625rem;
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1px var(--line);
-  line-height: 1.55;
+  padding: 0.875rem 1rem;
+  border-radius: 3px;
+  background: var(--surface);
+  border-left: 2px solid var(--line-strong);
+  line-height: 1.6;
   tab-size: 2;
+  color: var(--fg);
 }
 .prose pre code {
   font-size: 0.8125rem;
@@ -292,19 +367,29 @@
 }
 .prose th {
   text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 500;
+  letter-spacing: -0.01em;
   color: var(--muted);
   white-space: nowrap;
+  border-bottom: 1px solid var(--line-strong);
 }
 .prose th,
 .prose td {
-  padding: 0.55rem 1.25rem 0.55rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 1.25rem 0.5rem 0;
   vertical-align: top;
+}
+.prose td {
+  border-bottom: 1px solid var(--line);
 }
 .prose td:last-child,
 .prose th:last-child {
   padding-right: 0;
+}
+.prose td > code {
+  background: none;
+  padding: 0;
 }
 .prose blockquote {
   margin-block: 1.25rem;
@@ -315,4 +400,23 @@
   margin-block: 2.5rem;
   border: 0;
   border-top: 1px solid var(--line);
+}
+
+/* Previous and next page, under a page of the docs or a release. */
+.pager-link {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 0.9375rem;
+  color: var(--fg);
+  transition: border-color 0.15s;
+}
+.pager-link:hover {
+  border-color: var(--line-strong);
+}
+.pager-link .mono {
+  font-size: 12px;
+  color: var(--faint);
 }

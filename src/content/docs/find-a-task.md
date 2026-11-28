@@ -37,7 +37,7 @@ The table has one row for each task. A row shows the latest state of the task.
 | Error | The exception of a failed task |
 | Time | The time of the latest event of the task |
 | Runtime | The run time that Celery reports |
-| Worker | The host name of the worker |
+| Worker | The host name of the worker. Empty for a task that no worker has received yet. |
 
 Click a row to open it. The open row shows the task ID, the queue, the arguments, the result, the traceback and the progress. It also has **Open** and **Rerun**. **Open** opens the task page.
 
@@ -53,6 +53,9 @@ The states:
 | RETRY | `task-retried`. Celery retries the task with the same task ID. |
 | REVOKED | `task-revoked` |
 | ORPHANED | The worker went offline before the task finished. |
+| ENDED | The task started, and then its worker reported that it ran no task, but Celery sent no final event. A task that raises Celery's `Ignore` ends like this. Kanchi sets this state when it looks for stuck tasks. A later event of the task replaces it. |
+
+A `task-sent` event comes from the app that sends the task, not from a worker. Kanchi keeps the sender apart: the event has no worker host name, and the **History** of the task page shows "from" and the name of the sender.
 
 ### Times
 
@@ -96,7 +99,7 @@ A filter has the form `field:value` or `field:operator:value`. Type it in the se
 | `state` | The state of the task |
 | `worker` | The host name of the worker |
 | `task` | The task name |
-| `queue` | The routing key of the task |
+| `queue` | The queue of the task, or its routing key when Kanchi does not know the queue |
 | `id` | The task ID |
 
 | Operator | Meaning |
@@ -126,7 +129,7 @@ id:contains:3f2a9c
 
 A task must match all filters, the search text and the time range. To remove the last filter, press Backspace in the empty search box.
 
-Without `task-sent` events, Kanchi does not know the routing key of most tasks. Then the `queue` filter does not help.
+Without `task-sent` events, Kanchi does not know the queue or the routing key of most tasks. It stores them as unknown, not as `default`, and a filter on `queue` does not match these tasks.
 
 ## Time range
 
@@ -186,11 +189,11 @@ The redaction finds common patterns only. Read the text before you send it to so
 
 ## The Task types page
 
-**Task types** in the sidebar opens the **Task Registry**. It shows each task name that Kanchi has seen, with counts and average times. Click a task name to give it a display name, a description and tags. Use **Filter by Tag** to show only some tasks.
+**Task types** in the sidebar opens the page of that name. It shows each task name that Kanchi has seen, with counts and average times. Click a task name to give it a display name, a description and tags. Use **Filter by Tag** to show only some tasks.
 
 ## What Kanchi cannot show
 
 - Tasks that ran before Kanchi started.
 - Events that the broker sent while Kanchi was stopped or disconnected. A task that finished in that time stays RUNNING in Kanchi. [Stuck tasks](/docs/queues-and-stuck-tasks/) shows such tasks after some time.
 - Tasks that wait in a queue but that no worker has received, unless the sending app sends `task-sent` events. The **Queues** page shows how many messages wait, but not which tasks they are.
-- A task that raises Celery's `Ignore` sends no final event. It stays RUNNING.
+- How a task ended when Celery sent no final event, for example after Celery's `Ignore`. When its worker reports that it is idle, Kanchi shows the task as ENDED, not RUNNING.

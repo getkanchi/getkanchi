@@ -138,7 +138,7 @@ The log shows the recent actions. For each action, it shows:
 - the number of items, and how many were sent or changed, skipped and failed
 - the result for each task
 
-For a rerun, each item links the original task to the new task. It shows whether Kanchi sent the inputs **Sent as-is**, **Sent with edits** or **Sent after repair**. **Inputs** copies the inputs that Kanchi sent. **Snippet** copies the `send_task` call.
+For a rerun, each item links the original task to the new task. It shows whether Kanchi sent the inputs **Sent as-is**, **Sent with edits** or **Sent after repair**, and the queue that Kanchi sent the task to, with how Kanchi knew it (for example "from its task-sent event"). Reruns from before 3.0 show only the queue. **Inputs** copies the inputs that Kanchi sent. **Snippet** copies the `send_task` call.
 
 Use the menu to show **All outcomes**, **Failed only**, **Skipped only** or **Still running**. Use the search box to find an action.
 
@@ -150,11 +150,13 @@ Kanchi shows three kinds of repeated work:
 
 | Kind | Task ID | Where Kanchi shows it |
 | --- | --- | --- |
-| A Celery retry, for example `self.retry()` | Same task ID | State RETRY, and each attempt in **History** |
+| A Celery retry, for example `self.retry()` | Same task ID | State RETRY, with the error that caused the retry, and each attempt in **History** |
 | A retry by a workflow | New task ID | **History**, as **Retried by Kanchi as** |
 | A rerun from Kanchi | New task ID | **History**, as **Rerun started** |
 
-**History** on the task page shows the whole chain: the original task, each retry and each rerun. Each entry links to its task page.
+**History** on the task page shows the whole chain: the original task, each retry and each rerun. Each entry links to its task page. `GET /api/tasks/<task ID>/lineage` returns the same chain in one answer.
+
+For a Celery retry, Celery reports a wrapper such as `Retry(Retry(...), ValueError('boom'), 5)`. Kanchi shows the error inside it, here `ValueError('boom')`, in the table, on the task page and to `task.retried` workflows.
 
 ## Who can rerun
 

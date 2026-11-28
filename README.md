@@ -24,29 +24,48 @@ pnpm check        # astro check (types)
 | Its words                              | `src/lib/content.ts` (each claim is what Kanchi 2.1.0 does)                  |
 | Links                                  | `src/lib/links.ts`                                                           |
 | Site name, address, description        | `src/lib/site.ts`                                                            |
-| Colours, type, the buttons, the prose  | `src/styles/global.css`                                                      |
+| Colours, type, panes, buttons, prose   | `src/styles/global.css`                                                      |
 | Title, description, preview, canonical | `src/layouts/Base.astro`                                                     |
 | The documentation's pages              | `src/content/docs/*.md` (one file per page, at `/docs/…`)                    |
 | Their layout, navigation and search    | `src/layouts/Docs.astro`, `src/lib/docs.ts`, `src/components/Search.astro`   |
 | Old documentation addresses            | `astro.config.mjs` (`OLD_DOCS`)                                              |
 | The release notes                      | `src/content/changelog/<date>.md` (one file per release)                     |
 | Their pages and the feed               | `src/pages/changelog/`, `src/lib/changelog.ts`                               |
-| Screenshots as windows                 | `src/components/Shot.astro`, `src/lib/shots.ts`, `src/assets/shots/`         |
-| The motion                             | `src/styles/global.css` (bottom), `src/components/Motion.astro`              |
+| Screenshots in their panes             | `src/components/Shot.astro`, `src/lib/shots.ts`, `src/assets/shots/`         |
 | The logo mark                          | `src/components/Mark.astro`, `public/favicon.svg`                            |
 | The link preview image                 | `public/og.png`, drawn by `scripts/og-image.mjs` (`pnpm og`)                 |
 | Release notes from Kanchi's commits    | `scripts/kanchi-release.mjs`, see `RELEASE.md`                               |
 | Screenshots from the real app          | `scripts/capture-kanchi-screenshots.mjs`, `scripts/kanchi-marketing-seed.py` |
 
-## The look
+## Design
 
-One colour and its greys, set on `:root` in `global.css`; light and dark follow the visitor's system
-setting, and there is no toggle. There is no accent colour, no icons on cards, no badges or
-gradients. The only colour on a page is inside the product's screenshots. Type is Geist and Geist
-Mono (SIL Open Font License), self-hosted from `@fontsource-variable`.
+Kanchi is what an engineer opens when a queue is stuck, so the site reads like the tools they
+already have open: a log, a terminal, the dashboard itself. It shares Moebius's discipline
+(restraint, real screenshots, literal copy, almost no script), not its look.
 
-Motion is CSS with one small script: the headline's words come in from a blur, and each screenshot
-comes into focus once when 15% of it is in view. Both are off when the visitor asks for less motion.
+- **The product does the talking.** The first screen is a log of Celery events as Kanchi keeps
+  them; every claim below it sits beside a screenshot of the screen that does it.
+- **Monospace is the voice.** Headings, task names, times, versions and commands are in Geist Mono;
+  prose stays in Geist, at a size and measure for reading.
+- **Colour means a state.** Pages are greys: paper in light, graphite in dark, following the system.
+  The only colours are the app's state colours (failed, orphaned, succeeded), on the word that names
+  the state.
+- **Machine output sits in a near-black pane in both themes:** screenshots, the event log, shell
+  sessions. Everything else is flat, square-cornered and ruled with hairlines.
+- **Questions, not steps.** The home page follows what someone on call asks: what is failing, what
+  happened, can I run it again safely, who dealt with it, what if it happens again. Sections are
+  compact, several to a screen.
+- **Nothing moves.** No entrance or scroll effects, only colour on hover. The home page ships no script.
+
+It leaves out gradients, glows, animated backgrounds, card grids, pills and badges, an icon per
+item, uppercase eyebrows, logos, statistics and testimonials, and Moebius's own signatures: the
+sticky step rail, the large sans headline, one-screen steps, blur-in words, the folder box and the
+row of three facts.
+
+In the code: the greys, the state colours and the pane are tokens on `:root` in `global.css`, with
+`title-1`, `title-2`, `mono` and `btn` as the shared utilities. Geist and Geist Mono (SIL Open Font
+License) are self-hosted from `@fontsource-variable`. Code is not coloured. In the docs, `/` moves
+to the search box.
 
 ## The documentation
 

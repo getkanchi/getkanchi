@@ -21,7 +21,7 @@ Some settings are not environment variables. You change them in the app: [retent
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `CELERY_BROKER_URL` | `amqp://guest:guest@localhost:5672//` | The broker to read events from. Use the URL of your workers. Kanchi also sends reruns and workflow retries to this broker. |
-| `DATABASE_URL` | `sqlite:///kanchi.db` | The database. [Database](/docs/database/) lists the URL forms. In the image, the default file is `/app/agent/kanchi.db` and is lost when you remove the container. |
+| `DATABASE_URL` | `sqlite:///kanchi.db`, relative to the working folder | The database. [Database](/docs/database/) lists the URL forms. A URL whose driver is missing or async, such as `mysql://` or `mysql+aiomysql://`, stops Kanchi at start with one line that names the forms to use. In the image, the default file is `/app/agent/kanchi.db` and is lost when you remove the container. |
 
 ## Server
 
@@ -88,9 +88,10 @@ openssl rand -hex 32
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `ALLOWED_ORIGINS` | Empty, which allows the same origin only | The web origins that can call the API and open the WebSocket from a browser, for example `https://tools.example.com`. `*` allows each origin, without credentials. |
+| `ALLOWED_ORIGINS` | Empty, which allows the same origin only | The web origins that can call the API, make changes and open the WebSocket from a browser, for example `https://tools.example.com`. A request that changes something from another origin gets the error 403. `*` allows each origin, without credentials. |
 | `CORS_ALLOW_CREDENTIALS` | `true` | Allow browser requests with credentials from the origins in `ALLOWED_ORIGINS`. Kanchi ignores it for `*`. |
-| `ALLOWED_HOSTS` | Empty, which allows all host names | The host names that Kanchi answers. Other requests get an error. |
+| `ALLOWED_HOSTS` | Empty: IP addresses, `localhost`, the bind address and the host names of `KANCHI_PUBLIC_URL`, `OAUTH_REDIRECT_BASE_URL` and `ALLOWED_ORIGINS` | The host names that Kanchi answers. Other names get the error 400, and the log names each refused name once. `*` turns the check off. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1,::1` | The proxies (addresses, networks or `*`) whose `X-Forwarded-For` and `X-Forwarded-Proto` headers Kanchi believes. Kanchi then counts sign-in failures for the client address. Behind a proxy that is not in the list, Kanchi skips the limit for each address and writes a warning that names this setting. |
 | `METRICS_AUTH_TOKEN` | Empty, which makes `/metrics` public | When set, `/metrics` requires `Authorization: Bearer <token>` |
 
 ## Ingest
@@ -105,7 +106,8 @@ openssl rand -hex 32
 | `KANCHI_INGEST_WHEN_FULL` | `block` | `block`: a full queue stops reading from the broker. `drop`: Kanchi drops and counts new events. |
 | `KANCHI_INGEST_MAX_BLOCK_SECONDS` | RabbitMQ: the value of `KANCHI_EVENT_QUEUE_TTL_SECONDS`. Other brokers: `2` | After this wait for room, Kanchi drops and counts events until there is room |
 | `KANCHI_EVENT_QUEUE_TTL_SECONDS` | `300` | How long an event can wait in Kanchi's event queue on the broker. Celery's default is 5 seconds. RabbitMQ only. |
-| `KANCHI_EVENT_QUEUE_EXPIRES_SECONDS` | `3600` | RabbitMQ: Kanchi's event queue has a fixed name and stays this long after Kanchi disconnects. `0`: a new queue for each connection, deleted at disconnect. |
+| `KANCHI_EVENT_QUEUE_EXPIRES_SECONDS` | `3600` | RabbitMQ: Kanchi's event queue has a fixed name, made from an installation ID that Kanchi stores in its database and from the database URL, and stays this long after Kanchi disconnects, so a reconnect or a restart continues it. `0`: a new queue for each connection, deleted at disconnect. |
+| `KANCHI_EVENT_QUEUE_NAME` | Empty | RabbitMQ: name Kanchi's event queue `celeryev.<name>` instead. You need it only when two installations on one broker use a copy of the same database with the same URL; they would split the events. |
 | `KANCHI_EVENT_CLOCK_SKEW_SECONDS` | `300` | An event whose time is more than this ahead of Kanchi's clock, or more than one day behind, gets the time when Kanchi received it |
 | `KANCHI_HEALTH_MAX_LAG_SECONDS` | `60` | `/api/health` reports `degraded` when events wait longer than this to be written |
 
@@ -130,6 +132,7 @@ openssl rand -hex 32
 | `KANCHI_STUCK_RECEIVED_SECONDS` | `600` | The limit for a task that a worker received and did not start |
 | `KANCHI_STUCK_SENT_SECONDS` | `600` | The limit for a task that no worker received |
 | `KANCHI_STUCK_LOOKBACK_HOURS` | `24` | Kanchi checks only tasks whose latest event is this recent |
+| `KANCHI_STUCK_RESUME_GRACE_SECONDS` | `60` | After Kanchi starts or reads events again, how long it judges no task, so that the events of the gap can arrive first |
 
 ## Webhooks
 
@@ -137,8 +140,8 @@ openssl rand -hex 32
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `WEBHOOK_ALLOW_HTTP` | `false` | Allow `http://` URLs for the webhook action |
-| `WEBHOOK_ALLOW_PRIVATE_NETWORKS` | `false` | Allow webhook URLs on loopback, private, link-local and other addresses that are not public, including cloud metadata. For tests or trusted internal receivers only. |
+| `WEBHOOK_ALLOW_HTTP` | `false` | Allow `http://` URLs for the webhook and Slack actions. Kanchi reads it when a configuration is saved, shown or sent. |
+| `WEBHOOK_ALLOW_PRIVATE_NETWORKS` | `false` | Allow webhook and Slack URLs on loopback, private, link-local and other addresses that are not public, including cloud metadata. For tests or trusted internal receivers only. Kanchi reads it when a configuration is saved, shown or sent. |
 
 ## WebSocket and limits
 
@@ -149,13 +152,12 @@ openssl rand -hex 32
 | `WS_BATCH_INTERVAL_MS` | `100` | How long Kanchi collects messages for a client before it sends them as one frame |
 | `WS_CLIENT_QUEUE_SIZE` | `2000` | Messages that can wait for one client. Beyond this, Kanchi merges them, then drops them and tells the client to load again. |
 | `WS_SEND_TIMEOUT_SECONDS` | `10` | A send that takes longer closes that client with code 4408 |
-| `EVENT_BUFFER_SIZE` | `1000` | Kanchi reads this value but does not use it |
 
 ## Logging
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `LOG_LEVEL` | `INFO`. Image: `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Use capital letters. A value in lower case stops Kanchi at start. |
+| `LOG_LEVEL` | `INFO`. Image: `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`, in upper or lower case. Kanchi uses `INFO` for another value and writes a warning. |
 | `DEVELOPMENT_MODE` | `false` | Also write the logs of the backend and the UI to `LOG_FILE`. Kanchi empties the file at each start. Accepts `true`, `1` or `yes`. |
 | `LOG_FILE` | `kanchi.log` | The log file for development mode, relative to the working folder. In the image, the folder is `/app/agent`. |
 
@@ -164,6 +166,9 @@ openssl rand -hex 32
 | Variable | Status |
 | --- | --- |
 | `ENABLE_PICKLE_SERIALIZATION` | Removed. It never had an effect: Celery's event receiver accepts only JSON events. When it is set, Kanchi writes a warning at start and ignores it. |
+| `EVENT_BUFFER_SIZE` | Removed. Kanchi read it and never used it. `KANCHI_INGEST_QUEUE_SIZE` sets how many events wait to be written. When it is set, Kanchi writes a warning at start and ignores it. |
+
+The entry point is `app.py`. The older `main.py` is gone; start Kanchi with `python app.py`, as the image does.
 
 Your apps can use pickle for task messages. Celery sends events as JSON by default, and Kanchi reads them. Do not set `event_serializer` to pickle in your workers.
 
@@ -174,6 +179,8 @@ The `docker-compose.yaml` in the Kanchi repository reads one more variable:
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `KANCHI_BIND_ADDRESS` | `127.0.0.1` | The host address where Compose publishes the ports. Set `0.0.0.0` to reach Kanchi from other computers, and only with `AUTH_ENABLED=true`. |
+
+It also passes `KANCHI_PUBLIC_URL` through, so links in Slack messages and webhooks point where people open Kanchi. It leaves `OAUTH_REDIRECT_BASE_URL` empty unless you set it.
 
 ## Build settings
 

@@ -1,24 +1,32 @@
 ---
 title: Find a task
-description: Use the task table, live mode, search, filters and time ranges to find a Celery task, then read its task page.
+description: Use the Executions table, live mode, search, filters and time ranges to find a Celery task, then read its task page and copy it for an AI assistant.
 group: Use
-order: 2
+order: 3
 ---
 
-The dashboard lists each task that Kanchi has seen. This page shows how to find one task and how to read its task page.
+The **Executions** page lists each task that Kanchi has seen, with its latest state. This page shows how to find one task and how to read its task page.
 
-## The dashboard
+## The sidebar
 
-The dashboard is at `/ui`. From the top, it shows:
+The sidebar has these pages:
 
-1. The workers. [Workers and orphans](/docs/workers-and-orphans/) tells you more.
-2. **Failed tasks**. [Fix a failed task](/docs/fix-a-failed-task/) tells you more.
-3. **Orphaned tasks**. This card shows only when there are orphaned tasks.
-4. The task table.
+| Page | Address | Content |
+| --- | --- | --- |
+| **Issues** | `/ui/` | Failures grouped by cause. [Issues](/docs/issues/) |
+| **Executions** | `/ui/executions` | Each task, newest first |
+| **Stuck tasks** | `/ui/stuck` | Tasks that do not move on. [Queues and stuck tasks](/docs/queues-and-stuck-tasks/) |
+| **Workers** | `/ui/workers` | The workers. [Workers and orphans](/docs/workers-and-orphans/) |
+| **Queues** | `/ui/queues` | The queues and their depth. [Queues and stuck tasks](/docs/queues-and-stuck-tasks/) |
+| **Task types** | `/ui/tasks` | Each task name, with its statistics |
+| **Workflows** | `/ui/workflows` | Automations. [Workflows](/docs/automate/) |
+| **Settings** | `/ui/settings/workspace` | Theme, retention and Slack webhooks |
 
-The top bar has links to **Dashboard**, **Tasks** and **Workflows**. It also has the environment selector and your user menu.
+**Issues**, **Stuck tasks** and **Queues** show a count when something needs attention. The environment selector is at the top of the sidebar. The connection status is at the bottom.
 
-## The task table
+Press Ctrl+K, or ⌘K on a Mac, to open the command palette. Type a page name or a task ID.
+
+## The Executions table
 
 The table has one row for each task. A row shows the latest state of the task.
 
@@ -26,11 +34,12 @@ The table has one row for each task. A row shows the latest state of the task.
 | --- | --- |
 | Task Name | The Celery task name |
 | Status | The state of the task |
-| Time | When Kanchi received the latest event of the task |
+| Error | The exception of a failed task |
+| Time | The time of the latest event of the task |
 | Runtime | The run time that Celery reports |
 | Worker | The host name of the worker |
 
-Click a row to open it. The open row shows the task ID, the queue, the arguments, the result, the traceback and the progress. It also has **Open** and **Rerun**.
+Click a row to open it. The open row shows the task ID, the queue, the arguments, the result, the traceback and the progress. It also has **Open** and **Rerun**. **Open** opens the task page.
 
 The states:
 
@@ -45,14 +54,21 @@ The states:
 | REVOKED | `task-revoked` |
 | ORPHANED | The worker went offline before the task finished. |
 
-Time is the time when Kanchi received the event. It is not the clock of the worker.
+### Times
+
+Time is the time in the event, from the clock of the worker or of the sending app. Kanchi keeps the order of events in which Celery reports them. When events arrive late, for example after Kanchi was behind, each event still shows when it happened.
+
+When a clock is more than 5 minutes ahead of Kanchi's clock, or more than one day behind it, Kanchi uses the time when it received the event. `KANCHI_EVENT_CLOCK_SKEW_SECONDS` sets the 5 minutes.
+
+The state of a task follows Celery's order of states, not the order of arrival. A `task-started` event that arrives after `task-succeeded` does not make the task RUNNING again.
 
 ## Live mode
 
-Live mode is on when you open the dashboard. The **Live** badge shows at the top right of the table. New tasks appear at the top of the first page. Rows update when their state changes.
+Live mode is on when you open the page. The **Live** badge shows at the top right of the table. New tasks appear at the top of the first page. Rows update when their state changes.
 
 - To stop live mode, click **Live**. The badge changes to **Start Live Mode**. The table then shows a fixed list that you can page through.
 - To start live mode again, click **Start Live Mode**. The table goes to the first page.
+- When the connection to Kanchi drops, the badge shows **Live paused: reconnecting**. The table loads again when the connection is back.
 
 When you select a time range, live mode stops. When you open a link that has a page number or a time range, live mode is off.
 
@@ -67,7 +83,7 @@ Type text in the search box. Kanchi finds the tasks where one of these values co
 - the positional arguments
 - the keyword arguments
 
-The search ignores upper and lower case. It does not look in the result, the exception or the traceback.
+The search ignores upper and lower case. It does not look in the result, the exception or the traceback. To search exceptions, use the search on the **Issues** page.
 
 The search reads the arguments as stored text. For example, `order-1234` finds a task with the keyword arguments `{"order_id": "order-1234"}`.
 
@@ -92,23 +108,25 @@ A filter has the form `field:value` or `field:operator:value`. Type it in the se
 | `contains` | Contains the text. Upper and lower case do not matter. |
 | `starts` | Starts with the text. Upper and lower case do not matter. |
 
-The `state` field accepts `is`, `not`, `in` and `not_in`.
+Rules:
+
+- `is`, `not`, `in` and `not_in` compare exactly, with upper and lower case.
+- The `state` field ignores upper and lower case, and accepts `is`, `not`, `in` and `not_in`.
+- A task without the field, for example a task without a worker, matches no filter on that field. This includes `not`.
 
 Examples:
 
 ```
 state:failed
-state:in:failed,revoked
+state:in:failed,orphaned
 task:contains:email
 worker:starts:celery@prod
 id:contains:3f2a9c
 ```
 
-A task must match all filters and the search text. To remove the last filter, press Backspace in the empty search box.
+A task must match all filters, the search text and the time range. To remove the last filter, press Backspace in the empty search box.
 
-In 2.1.0, `state:orphaned` finds no tasks. Use the **Orphaned tasks** card to find orphaned tasks.
-
-Without `task-sent` events, the routing key of most tasks is `default`. Then the `queue` filter does not help.
+Without `task-sent` events, Kanchi does not know the routing key of most tasks. Then the `queue` filter does not help.
 
 ## Time range
 
@@ -121,42 +139,58 @@ The table then shows the tasks whose latest event is in the range. To remove the
 
 ## Share a view
 
-The address of the dashboard keeps the search, the filters, the sort order, the page, the page size, the time range and the environment. Copy the address to share the view.
+The address of the page keeps the search, the filters, the sort order, the page, the page size, the time range and the environment. Copy the address to share the view. Each browser tab keeps its own view.
+
+Links to the dashboard of Kanchi 2.1, such as `/ui/?search=...`, open the **Executions** page with the same view.
 
 ## The task page
 
-To open the task page, click **Open** in a row. You can also go to `/ui/tasks/<task ID>`.
+To open the task page, click **Open** in a row, or click a failure on an issue page. You can also go to `/ui/tasks/<task ID>`.
 
-The page has these buttons:
+The top of the page shows the task name, its state, the time, the worker, the queue and the run time. The back link goes to **Issues** or **Executions**, the page that you came from. The page has these buttons:
 
-- **Back to Dashboard**
-- **Copy URL** copies the address of the page.
 - **Rerun** opens the rerun review. [Fix a failed task](/docs/fix-a-failed-task/) tells you more.
+- **Resolve** or **Unresolve** marks the task as dealt with, or removes the mark.
+- **Copy for AI** copies a summary of the failure. See below.
+- **Copy ID** copies the task ID.
+- **Copy link** copies the address of the page.
 
-The page has three tabs.
+For a failed task, the page starts with the failure: the exception type, the message, and the line in your code that raised it. **See every failure like this in its issue** opens the issue of the failure.
 
-**Overview** shows:
+The page then has these sections:
 
+- **Traceback**. Kanchi folds the frames of libraries and of Celery. Click **Show all frames** to see them. Click **Show text as received** to see the traceback as Celery sent it. **Copy traceback** copies it. When the exception has a cause, a line shows the earlier exceptions.
 - **Progress**, when the task sends progress. [Report progress](/docs/report-progress/) tells you more.
-- **Task Information**: state, worker, queue, exchange, time, runtime, retries, ETA and expiry.
-- **Error Details**: the exception and the traceback.
-- **Retry Information**, when a workflow retried the task.
-- **Rerun Lineage**, when the task is a rerun or has reruns.
-- **Orphan Information**, when the task is orphaned.
-- **Related Tasks**: links to the root task and the parent task.
+- **Result**, for a task that succeeded.
+- **Input**: the positional arguments and the keyword arguments. For a rerun, also the arguments that Kanchi sent.
+- **History**: the chain of retries and reruns that the task belongs to, then each event of the task with the time between them. For example, it shows how long the task waited in the queue and how long it ran.
+- **Everything else**: all other fields, and the task as Kanchi stores it.
 
-**Timeline** shows each event that Kanchi stored for the task, in order.
-
-**Data** shows the positional arguments, the keyword arguments, the result and the raw task data. For a rerun, it also shows the inputs that Kanchi submitted.
+A panel next to the sections shows the task ID, the worker, the queue, and the times when the task was sent, received, started and finished.
 
 Celery shortens long arguments and results in its events. By default, it keeps 1024 characters. When Kanchi detects a cut, the page shows "Arguments truncated before reaching Kanchi". [Fix a failed task](/docs/fix-a-failed-task/) tells you how to keep the full values.
 
-## The Tasks page
+## Copy for AI
 
-**Tasks** in the top bar opens the **Task Registry**. It shows each task name that Kanchi has seen, with counts and average times. Click a task name to give it a display name, a description and tags. Use **Filter by Tag** to show only some tasks.
+**Copy for AI** puts a text summary of the task on the clipboard: the failure, the traceback, the inputs and the history. Paste it into a coding assistant or send it to a colleague. Kanchi sends the text nowhere.
+
+The dialog shows exactly the text that it copies. By default, Kanchi replaces these values with `<redacted>`:
+
+- Values whose key looks like a credential or a contact detail, for example `password`, `token`, `secret`, `apiKey`, `authorization`, `cookie`, `email` or `phone`.
+- Text that looks like an e-mail address, a bearer token, a JWT, a well-known API key or a password in a URL.
+- The text of values that Kanchi could not read.
+
+The dialog lists each value that it replaced. Select a value to include it. **Shorten long values and collections** is on by default.
+
+The redaction finds common patterns only. Read the text before you send it to somebody.
+
+## The Task types page
+
+**Task types** in the sidebar opens the **Task Registry**. It shows each task name that Kanchi has seen, with counts and average times. Click a task name to give it a display name, a description and tags. Use **Filter by Tag** to show only some tasks.
 
 ## What Kanchi cannot show
 
 - Tasks that ran before Kanchi started.
-- Events that the broker sent while Kanchi was stopped or disconnected. A task that finished in that time stays RUNNING in Kanchi.
-- Tasks that wait in a queue but that no worker has received, unless the sending app sends `task-sent` events. Kanchi does not read queue lengths from the broker.
+- Events that the broker sent while Kanchi was stopped or disconnected. A task that finished in that time stays RUNNING in Kanchi. [Stuck tasks](/docs/queues-and-stuck-tasks/) shows such tasks after some time.
+- Tasks that wait in a queue but that no worker has received, unless the sending app sends `task-sent` events. The **Queues** page shows how many messages wait, but not which tasks they are.
+- A task that raises Celery's `Ignore` sends no final event. It stays RUNNING.

@@ -93,7 +93,7 @@ What the file does:
 
 - Kanchi serves the UI, the API and the WebSocket on port 8765. The file publishes this port on `127.0.0.1` only, so other computers cannot connect.
 - Kanchi keeps its data in a SQLite file in the volume `kanchi-data`. The data stays when you remove the container.
-- `ALLOWED_HOSTS` makes Kanchi answer only requests for these host names.
+- `ALLOWED_HOSTS` makes Kanchi answer only requests for these host names. Without it, Kanchi answers IP addresses, `localhost` and the names it is configured with, and refuses other names with `400`. Add the name people use when you put Kanchi behind a proxy.
 - The health check uses Python, because the image has no `curl`.
 
 Inside the container, `localhost` is the container itself. If the broker runs on the same computer as Docker, use the name `host.docker.internal`. The `extra_hosts` line makes this name work on Linux. The broker must accept connections from the Docker network. A Redis server that listens only on `127.0.0.1` does not.
@@ -117,7 +117,7 @@ Starting Celery event monitor - Broker: redis://host.docker.internal:6379/0
 Monitoring Celery events...
 ```
 
-The log also shows a warning that starts with `Authentication is OFF and Kanchi listens on 0.0.0.0:8765`. The image listens on all addresses of the container, so Kanchi gives this warning. The compose file above publishes the port on `127.0.0.1` only. [Access](/docs/access/) tells you how to turn on sign-in.
+The log also shows a warning that starts with `Authentication is OFF and Kanchi listens on every network interface (0.0.0.0:8765)`. The image listens on all addresses of the container, and Kanchi cannot see how the port is published, so it always gives this warning when sign-in is off. The compose file above publishes the port on `127.0.0.1` only. [Access](/docs/access/) tells you how to turn on sign-in.
 
 Press Ctrl+C to stop the log. The container continues to run.
 

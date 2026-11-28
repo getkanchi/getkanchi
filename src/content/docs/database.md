@@ -21,9 +21,13 @@ Set `DATABASE_URL`. Kanchi uses a synchronous SQLAlchemy engine.
 These forms also work:
 
 - `postgresql+psycopg2://...` selects psycopg2 by name.
-- `mysql://...` selects the mysqlclient driver. Only the Docker image contains it. A source install does not.
+- `mysql://...` selects the mysqlclient driver. Only the Docker image contains it. A source install does not. Kanchi is tested with `mysql+pymysql://`, so use that form.
 
-Do not use `postgresql+asyncpg://` or `mysql+aiomysql://`. These are drivers for asynchronous engines. Kanchi does not start with them.
+Do not use `postgresql+asyncpg://` or `mysql+aiomysql://`. These are drivers for asynchronous engines. When the URL names an asynchronous driver, or a driver that is not installed, Kanchi stops at start with one line, for example:
+
+```
+DATABASE_URL uses mysql+aiomysql://, an async driver, which Kanchi cannot use. Use sqlite:///path, postgresql:// (psycopg2), postgresql+psycopg:// (psycopg 3) or mysql+pymysql:// (PyMySQL). For MySQL write mysql+pymysql:// instead.
+```
 
 A password with special characters must be percent-encoded in the URL, for example `@` as `%40`. Kanchi hides the password in its log.
 
@@ -105,6 +109,8 @@ Two Kanchi processes that both read the broker would store each event twice and 
 
 - On PostgreSQL and MySQL, the process that holds a database lock reads events. Other processes serve the API and take over within 15 seconds when the first one stops.
 - On SQLite, each process reads events. Run only one process on a SQLite file.
+
+Scheduled retention cleanups follow the same rule: only the process that reads events runs them.
 
 [Ingest and health](/docs/ingest/) tells you what a process that does not read events can show.
 

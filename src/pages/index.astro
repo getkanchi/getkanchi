@@ -1,28 +1,24 @@
 ---
 import Footer from "../components/Footer.astro";
-import Motion from "../components/Motion.astro";
 import Nav from "../components/Nav.astro";
 import Shot from "../components/Shot.astro";
 import Base from "../layouts/Base.astro";
 import {
-  CLOSING,
-  FACTS,
+  EVENTS,
+  EVENTS_CAPTION,
   HEADLINE,
-  HERO_SHOT,
   INTRO,
+  QUESTIONS,
   SETUP,
-  STEPS,
+  SPECS,
 } from "../lib/content";
 import { LINKS } from "../lib/links";
 import { SITE } from "../lib/site";
 
-// The headline one sentence to a line, each word numbered for its turn to come in.
-let n = 0;
-const sentences = HEADLINE.split(/(?<=\.) /).map((sentence) =>
-  sentence.split(" ").map((word) => ({ word, i: n++ })),
-);
+// The headline one sentence to a line.
+const sentences = HEADLINE.split(/(?<=\.) /);
 
-const SIZES = "(min-width: 1216px) 784px, (min-width: 1024px) 60vw, 92vw";
+const SIZES = "(min-width: 1344px) 860px, (min-width: 1024px) 64vw, 94vw";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -41,197 +37,265 @@ const jsonLd = {
 };
 ---
 
-<Base title="Kanchi: see every Celery task, rerun the failed ones" jsonLd={jsonLd} motion>
-  <div id="top">
-    <Nav home="#top" />
-    <main>
-      <section id="tour" class="wrap grid gap-x-20 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside class="max-lg:hidden lg:sticky lg:top-0 lg:-mt-16 lg:flex lg:h-svh lg:flex-col lg:justify-center">
-          <ol class="steps" aria-label="On this page">
-            {
-              STEPS.map((step) => (
-                <li>
-                  <a href={`#${step.id}`} data-step={step.id}>
-                    {step.nav}
-                  </a>
-                </li>
-              ))
-            }
-          </ol>
-        </aside>
-        <div>
-          <section id="intro" class="pt-10 pb-12 lg:pt-20 lg:pb-16">
-            <h1
-              class="words text-[clamp(2.4rem,5.6vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance"
-              aria-label={HEADLINE}
-            >
+<Base title="Kanchi: see every Celery task, rerun the failed ones" jsonLd={jsonLd}>
+  <Nav home="#top" />
+  <main id="top">
+    <section class="wrap pt-10 pb-12 sm:pt-14 lg:pt-20 lg:pb-14">
+      <div class="grid gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <h1 class="title-1">
+          {sentences.map((sentence) => <span class="block">{sentence}</span>)}
+        </h1>
+        <div class="lg:pt-2.5">
+          <p class="max-w-[34rem] text-[17px] leading-[1.6] text-pretty">{INTRO}</p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href={LINKS.start} class="btn btn-fill">Run it with Docker <span aria-hidden="true">→</span></a>
+            <a href={LINKS.repo} class="btn">Source on GitHub</a>
+          </div>
+        </div>
+      </div>
+
+      <figure class="mt-10 lg:mt-14">
+        <div class="pane log mono">
+          <table>
+            <caption class="sr-only">Example events</caption>
+            <thead>
+              <tr>
+                <th scope="col">time</th>
+                <th scope="col">event</th>
+                <th scope="col">task or worker</th>
+                <th scope="col" class="id">id</th>
+                <th scope="col">detail</th>
+              </tr>
+            </thead>
+            <tbody>
               {
-                sentences.map((sentence) => (
-                  <span class="block" aria-hidden="true">
-                    {sentence.map(({ word, i }) => (
-                      <>
-                        <span style={`--i: ${i}`}>{word}</span>{" "}
-                      </>
-                    ))}
-                  </span>
+                EVENTS.map((e) => (
+                  <tr class={`is-${e.state}`}>
+                    <td class="time">{e.time}</td>
+                    <td class="event">{e.event}</td>
+                    <td class="subject">{e.subject}</td>
+                    <td class="id">{e.id}</td>
+                    <td class="detail">{e.detail}</td>
+                  </tr>
                 ))
               }
-            </h1>
-            <p class="mt-7 max-w-[36rem] text-[17px] leading-[1.6] text-muted text-pretty">{INTRO}</p>
-            <div class="mt-9 flex flex-wrap gap-3">
-              <a href={LINKS.start} class="btn btn-solid">Run it with Docker</a>
-              <a href={LINKS.repo} class="btn btn-line">View on GitHub</a>
+            </tbody>
+          </table>
+        </div>
+        <figcaption class="mt-2.5 max-w-[48rem] text-[13px] leading-[1.5] text-faint">{EVENTS_CAPTION}</figcaption>
+      </figure>
+    </section>
+
+    <div class="wrap">
+      {
+        QUESTIONS.map((q) => (
+          <section
+            id={q.id}
+            aria-labelledby={`${q.id}-q`}
+            class="grid gap-x-14 gap-y-6 border-t border-line py-10 sm:py-14 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:py-16"
+          >
+            <div>
+              <h2 id={`${q.id}-q`} class="title-2">
+                {q.question}
+              </h2>
+              <p class="mt-4 max-w-[30rem] text-[16px] leading-[1.65] text-muted text-pretty">{q.text}</p>
             </div>
-            <Shot name={HERO_SHOT.shot} alt={HERO_SHOT.alt} sizes={SIZES} eager class="mt-12 lg:mt-14" />
+            <Shot name={q.shot} alt={q.alt} caption={q.caption} sizes={SIZES} />
           </section>
+        ))
+      }
+    </div>
+
+    <section id="run" aria-labelledby="run-title" class="border-t border-line">
+      <div class="wrap grid gap-x-14 gap-y-8 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:pt-20">
+        <div>
+          <h2 id="run-title" class="title-2">{SETUP.title}</h2>
+          <p class="mt-4 max-w-[30rem] text-[16px] leading-[1.65] text-muted text-pretty">{SETUP.text}</p>
+          <a href={LINKS.start} class="btn mt-6">Read the Start page <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="pane term mono" role="group" aria-label="Setup, as shell commands">
           {
-            STEPS.map((step) => (
-              <article id={step.id} class="flex flex-col justify-center py-12 lg:min-h-[92svh] lg:py-16">
-                <h2 class="text-[clamp(1.7rem,3.2vw,2.5rem)] leading-[1.06] font-semibold tracking-[-0.04em]">
-                  {step.title}
-                </h2>
-                <p class="mt-4 max-w-[36rem] text-[17px] leading-[1.6] text-muted text-pretty">{step.text}</p>
-                <Shot name={step.shot} alt={step.alt} sizes={SIZES} class="mt-9" />
-              </article>
+            SETUP.session.map((line) => (
+              <div class="step">
+                <p class="note"># {line.note}</p>
+                {line.command && <p class="cmd"><span class="prompt" aria-hidden="true">$ </span>{line.command}</p>}
+              </div>
             ))
           }
         </div>
-      </section>
+      </div>
 
-      <section id="setup" class="wrap pt-20 sm:pt-32">
-        <div class="grid gap-x-20 gap-y-12 border-t border-line pt-10 lg:grid-cols-2 lg:pt-14">
-          <div>
-            <h2 class="max-w-[14ch] text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.04] font-semibold tracking-[-0.045em]">
-              {SETUP.title}
-            </h2>
-            <p class="mt-6 max-w-[34rem] text-[17px] leading-[1.6] text-muted text-pretty">{SETUP.text}</p>
-            <p class="mt-4 max-w-[34rem] text-[17px] leading-[1.6] text-muted text-pretty" set:html={SETUP.rule} />
-            <a href={LINKS.start} class="btn btn-line mt-8">Quickstart</a>
-          </div>
-          <ol class="setup">
-            {
-              SETUP.lines.map((line) => (
-                <li>
-                  <code>{line.code}</code>
-                  <span>{line.text}</span>
-                </li>
-              ))
-            }
-          </ol>
-        </div>
-      </section>
-
-      <section class="wrap pt-20 pb-24 sm:pt-28 sm:pb-36">
-        <dl class="grid gap-x-12 gap-y-10 border-t border-line pt-10 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="wrap pt-14 pb-20 sm:pt-20 sm:pb-28">
+        <dl class="specs border-t border-line-strong">
           {
-            FACTS.map((fact) => (
+            SPECS.map((spec) => (
               <div>
-                <dt class="font-medium tracking-[-0.01em]">{fact.term}</dt>
-                <dd class="mt-2 leading-[1.6] text-muted text-pretty">{fact.text}</dd>
+                <dt class="mono">{spec.term}</dt>
+                <dd class="text-pretty">{spec.text}</dd>
               </div>
             ))
           }
         </dl>
-      </section>
-
-      <section class="wrap pb-28 sm:pb-40">
-        <h2 class="max-w-[16ch] text-[clamp(2rem,5vw,3.75rem)] leading-[1.03] font-semibold tracking-[-0.045em]">
-          {CLOSING}
-        </h2>
-        <div class="mt-9 flex flex-wrap gap-3">
-          <a href={LINKS.start} class="btn btn-solid">Run it with Docker</a>
-          <a href={LINKS.docs} class="btn btn-line">Read the docs</a>
-        </div>
-      </section>
-    </main>
-    <div class="border-t border-line"><Footer /></div>
-  </div>
-  <Motion />
+      </div>
+    </section>
+  </main>
+  <Footer />
 </Base>
 
 <style>
-  #setup p code {
-    font-family: var(--font-mono);
-    font-size: 0.86em;
-    color: var(--fg);
+  /* The events: a table set like a log, in the pane that machine output always gets. */
+  .log {
+    padding: 0.5rem 0;
+    overflow-x: auto;
+  }
+  .log table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--pane-fg);
+  }
+  .log th {
+    padding: 0.55rem 1rem 0.65rem;
+    font-weight: 400;
+    font-size: 12px;
+    text-align: left;
+    color: var(--pane-faint);
+    white-space: nowrap;
+  }
+  .log td {
+    padding: 0.42rem 1rem;
+    vertical-align: baseline;
+    white-space: nowrap;
+  }
+  .log th:first-child,
+  .log td:first-child {
+    padding-left: 1.25rem;
+  }
+  .log tr + tr,
+  .log thead + tbody tr:first-child {
+    border-top: 1px solid var(--pane-line);
+  }
+  .log .time,
+  .log .id {
+    color: var(--pane-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .log .event {
+    color: var(--pane-muted);
+  }
+  .log .detail {
+    width: 100%;
+    color: var(--pane-muted);
+  }
+  .log .is-failed .event {
+    color: var(--failed);
+  }
+  .log .is-orphaned .event {
+    color: var(--orphaned);
+  }
+  .log .is-succeeded .event {
+    color: var(--succeeded);
+  }
+  .log .is-action .event,
+  .log .is-action .detail {
+    color: var(--pane-fg);
+  }
+  .log .is-action .event::before {
+    content: "› ";
   }
 
-  /* The whole setup in one box: one line per step, the command in the mono face. */
-  .setup {
+  /* Narrow screens: each event on three short lines, no sideways scroll. */
+  @media (max-width: 47.99rem) {
+    .log {
+      padding: 0.25rem 0;
+    }
+    .log thead {
+      display: none;
+    }
+    .log table,
+    .log tbody,
+    .log tr {
+      display: block;
+    }
+    .log table {
+      font-size: 12px;
+    }
+    .log tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 0.75rem;
+      padding: 0.5rem 0.875rem;
+    }
+    .log thead + tbody tr:first-child {
+      border-top: 0;
+    }
+    .log td,
+    .log td:first-child {
+      padding: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .log .subject,
+    .log .detail {
+      grid-column: 1 / -1;
+    }
+    .log .id {
+      display: none;
+    }
+    .log .detail:empty {
+      display: none;
+    }
+  }
+
+  /* The setup as the shell session it is. */
+  .term {
     align-self: start;
-    padding: 0.5rem 1.5rem;
-    border-radius: 0.875rem;
-    background: var(--soft);
-    box-shadow: inset 0 0 0 1px var(--line);
-    counter-reset: line;
-  }
-  .setup li {
-    display: grid;
-    gap: 0.2rem;
-    padding-block: 0.85rem;
-    font-size: 0.9375rem;
-    line-height: 1.4;
-  }
-  .setup li + li {
-    border-top: 1px solid var(--line);
-  }
-  .setup code {
-    font-family: var(--font-mono);
+    padding: 1.1rem 1.25rem;
     font-size: 13px;
+    line-height: 1.6;
+    color: var(--pane-fg);
+  }
+  .term .step + .step {
+    margin-top: 1rem;
+  }
+  .term .note {
+    color: var(--pane-faint);
+  }
+  .term .cmd {
     overflow-wrap: anywhere;
   }
-  .setup span {
-    color: var(--muted);
+  .term .prompt {
+    color: var(--pane-faint);
+    user-select: none;
   }
 
-  .steps a {
-    display: flex;
-    align-items: center;
-    padding-block: 0.4rem;
-    font-size: 0.9375rem;
-    color: var(--faint);
-    transition: color 0.3s;
+  /* What it runs on: one row each, the term in mono. */
+  .specs > div {
+    display: grid;
+    gap: 0.25rem 2rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--line);
   }
-  .steps a::before {
-    content: "";
-    width: 0;
-    height: 1px;
-    margin-right: 0;
-    background: var(--fg);
-    transition:
-      width 0.3s,
-      margin-right 0.3s;
+  @media (min-width: 40rem) {
+    .specs > div {
+      grid-template-columns: 10rem minmax(0, 1fr);
+    }
   }
-  .steps a:hover {
-    color: var(--muted);
+  @media (min-width: 64rem) {
+    .specs > div {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      column-gap: 3.5rem;
+    }
   }
-  .steps a[aria-current] {
+  .specs dt {
+    font-size: 13px;
+    line-height: 1.65;
     color: var(--fg);
   }
-  .steps a[aria-current]::before {
-    width: 1.25rem;
-    margin-right: 0.75rem;
+  .specs dd {
+    max-width: 44rem;
+    line-height: 1.65;
+    color: var(--muted);
   }
 </style>
-
-<script is:inline>
-  // The step in the middle of the window is the current one in the list.
-  const links = new Map([...document.querySelectorAll(".steps a[data-step]")].map((a) => [a.dataset.step, a]));
-  const watcher = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        for (const [id, link] of links) {
-          if (id === entry.target.id) link.setAttribute("aria-current", "step");
-          else link.removeAttribute("aria-current");
-        }
-      }
-    },
-    { rootMargin: "-50% 0px -50% 0px" },
-  );
-  // Back in the introduction, no step is current.
-  for (const id of ["intro", ...links.keys()]) {
-    const section = document.getElementById(id);
-    if (section) watcher.observe(section);
-  }
-</script>

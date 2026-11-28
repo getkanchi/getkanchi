@@ -9,8 +9,6 @@ interface Props {
   type?: "website" | "article";
   /** Structured data for search engines, written as JSON-LD. */
   jsonLd?: Record<string, unknown>;
-  /** The page has screenshots that come into focus (see Motion.astro). */
-  motion?: boolean;
   /** Keep the page out of search engines (the 404 page). */
   noindex?: boolean;
   class?: string;
@@ -20,7 +18,6 @@ const {
   description = SITE.description,
   type = "website",
   jsonLd,
-  motion = false,
   noindex = false,
   class: className,
 } = Astro.props;
@@ -36,8 +33,8 @@ const image = new URL("/og.png", Astro.site ?? SITE.url).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f100f" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="alternate" type="application/rss+xml" title="Kanchi releases" href="/changelog/rss.xml" />
@@ -53,14 +50,6 @@ const image = new URL("/og.png", Astro.site ?? SITE.url).href;
     <meta property="og:image:alt" content="Kanchi: see every Celery task, rerun the failed ones." />
     <meta name="twitter:card" content="summary_large_image" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
-    {
-      motion && (
-        <script is:inline>
-          if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-            document.documentElement.classList.add("motion");
-        </script>
-      )
-    }
   </head>
   <body class={className}>
     <slot />

@@ -7,7 +7,7 @@
 export const HEADLINE = "See every Celery task. Rerun the failed ones.";
 
 export const INTRO =
-  "Kanchi reads the events your Celery workers send and shows every task and worker as it runs. Failed tasks, and tasks lost when a worker stops, wait in one list. Open one, check its arguments and run it again.";
+  "Kanchi reads the events your Celery workers send and shows every task and worker as it runs. Failed tasks, and tasks lost when a worker stops, wait on the dashboard. Open one, check its arguments and run it again.";
 
 export interface Step {
   id: string;

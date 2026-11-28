@@ -1,0 +1,41 @@
+---
+import { render } from "astro:content";
+import Docs from "../../layouts/Docs.astro";
+import { LINKS } from "../../lib/links";
+import { allDocs, type Doc } from "../../lib/docs";
+
+// One page per file in src/content/docs; index.md is /docs/. Until that file exists, /docs/ says so
+// instead of failing, so the build passes with any number of pages.
+export async function getStaticPaths() {
+  const docs = await allDocs();
+  const paths: { params: { slug: string | undefined }; props: { doc?: Doc } }[] = docs.map((doc) => ({
+    params: { slug: doc.id === "index" ? undefined : doc.id },
+    props: { doc },
+  }));
+  if (!docs.some((doc) => doc.id === "index")) paths.push({ params: { slug: undefined }, props: {} });
+  return paths;
+}
+
+interface Props {
+  doc?: Doc;
+}
+const { doc } = Astro.props;
+const rendered = doc ? await render(doc) : undefined;
+---
+
+{
+  doc && rendered ? (
+    <Docs doc={doc} headings={rendered.headings}>
+      <h1>{doc.data.title}</h1>
+      <rendered.Content />
+    </Docs>
+  ) : (
+    <Docs>
+      <h1>Documentation</h1>
+      <p>
+        The documentation is being rewritten. Until it is here, the <a href={LINKS.repo}>README on GitHub</a>{" "}
+        shows how to run Kanchi.
+      </p>
+    </Docs>
+  )
+}

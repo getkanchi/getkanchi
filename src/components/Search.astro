@@ -1,0 +1,138 @@
+---
+/**
+ * Search over the documentation. `pnpm build` runs Pagefind on dist/ after Astro, which writes the
+ * index to dist/pagefind/; this asks it, and shows the hits in place of the navigation.
+ * Only the documentation's text is indexed (the article marked data-pagefind-body).
+ */
+---
+
+<search class="docs-search mb-6 max-lg:mb-4">
+  <label for="docs-q" class="sr-only">Search the documentation</label>
+  <input id="docs-q" type="search" placeholder="Search" autocomplete="off" spellcheck="false" />
+  <div id="docs-hits" hidden aria-live="polite"></div>
+</search>
+
+<style is:global>
+  .docs-search input {
+    width: 100%;
+    height: 2.25rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.5rem;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 0.875rem;
+    color: var(--fg);
+    transition: box-shadow 0.15s;
+  }
+  .docs-search input::placeholder {
+    color: var(--faint);
+  }
+  .docs-search input:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--fg);
+  }
+  .docs-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  #docs-hits {
+    margin-top: 0.75rem;
+  }
+  #docs-hits a {
+    display: block;
+    padding-block: 0.5rem;
+    border-radius: 0.375rem;
+  }
+  #docs-hits strong {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    transition: color 0.15s;
+  }
+  #docs-hits span {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  #docs-hits mark {
+    background: none;
+    color: var(--fg);
+  }
+  #docs-hits a:hover strong {
+    color: var(--muted);
+  }
+  #docs-hits p {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  @media (min-width: 64rem) {
+    .docs-search {
+      max-width: 13rem;
+    }
+  }
+</style>
+
+<script is:inline>
+  {
+    const input = document.getElementById("docs-q");
+    const hits = document.getElementById("docs-hits");
+    let pagefind;
+    const load = async () => {
+      if (!pagefind) {
+        pagefind = await import("/pagefind/pagefind.js");
+        await pagefind.options({ excerptLength: 16 });
+        pagefind.init();
+      }
+      return pagefind;
+    };
+    const show = (searching) => {
+      hits.hidden = !searching;
+      // The navigation comes after this script in the page, so it is looked up when needed.
+      const groups = document.getElementById("docs-groups");
+      if (groups) groups.hidden = searching;
+    };
+    const note = (text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      hits.replaceChildren(p);
+    };
+    input.addEventListener("focus", () => load().catch(() => {}), { once: true });
+    input.addEventListener("input", async () => {
+      const query = input.value.trim();
+      if (!query) return show(false);
+      show(true);
+      let api;
+      try {
+        api = await load();
+      } catch {
+        return note("Search works on the built site (pnpm build, then pnpm preview).");
+      }
+      const search = await api.debouncedSearch(query, {}, 150);
+      if (search === null || input.value.trim() !== query) return;
+      const pages = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+      if (pages.length === 0) return note("No page matches.");
+      hits.replaceChildren(
+        ...pages.map((page) => {
+          const a = document.createElement("a");
+          a.href = page.url;
+          const title = document.createElement("strong");
+          title.textContent = page.meta?.title ?? page.url;
+          const excerpt = document.createElement("span");
+          excerpt.innerHTML = page.excerpt; // Pagefind's excerpt of our own pages, with <mark> around the match.
+          a.append(title, excerpt);
+          return a;
+        }),
+      );
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        input.value = "";
+        show(false);
+      } else if (event.key === "Enter") {
+        hits.querySelector("a")?.click();
+      }
+    });
+  }
+</script>

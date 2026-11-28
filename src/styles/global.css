@@ -263,6 +263,12 @@
   box-shadow: inset 0 0 0 1px var(--line);
   overflow-wrap: anywhere;
 }
+/* A table scrolls inside itself, so its code stays on one line. */
+.prose td > code,
+.prose th > code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
 .prose pre {
   overflow-x: auto;
   padding: 0.9rem 1.1rem;

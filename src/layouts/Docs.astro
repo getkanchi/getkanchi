@@ -1,0 +1,133 @@
+---
+import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
+import Search from "../components/Search.astro";
+import { allDocs, type Doc, docHref, GROUPS } from "../lib/docs";
+import Base from "./Base.astro";
+
+interface Props {
+  /** The page; none while the documentation has no first page yet. */
+  doc?: Doc;
+  /** The page's headings, for the list beside the text. */
+  headings?: { depth: number; slug: string; text: string }[];
+}
+const { doc, headings = [] } = Astro.props;
+const docs = await allDocs();
+const at = doc ? docs.findIndex((d) => d.id === doc.id) : -1;
+const previous = at > 0 ? docs[at - 1] : undefined;
+const next = at >= 0 ? docs[at + 1] : undefined;
+const sections = headings.filter((h) => h.depth === 2);
+const title = doc ? `${doc.data.title} · Kanchi docs` : "Kanchi docs";
+---
+
+<Base title={title} description={doc?.data.description} type={doc && doc.id !== "index" ? "article" : "website"}>
+  <a href="#content" class="skip">Skip to the text</a>
+  <div class="border-b border-line"><Nav /></div>
+  <div class="wrap grid gap-x-14 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
+    <div class="max-lg:border-b max-lg:border-line max-lg:py-5 lg:sticky lg:top-0 lg:max-h-svh lg:self-start lg:overflow-y-auto lg:py-12">
+      <Search />
+      <nav aria-label="Documentation" class="docs-nav" id="docs-groups">
+        {
+          GROUPS.map((group) => {
+            const pages = docs.filter((d) => d.data.group === group);
+            return (
+              pages.length > 0 && (
+                <div class="max-lg:inline-block max-lg:align-top max-lg:pr-10 lg:mb-8">
+                  <p class="mb-2 text-[13px] text-faint">{group}</p>
+                  <ul>
+                    {pages.map((d) => (
+                      <li>
+                        <a href={docHref(d)} aria-current={d.id === doc?.id ? "page" : undefined}>
+                          {d.data.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )
+            );
+          })
+        }
+      </nav>
+    </div>
+
+    <main id="content" class="min-w-0 py-10 lg:py-12">
+      <article class="prose" data-pagefind-body={doc ? "" : undefined}>
+        <slot />
+      </article>
+      {
+        (previous || next) && (
+          <nav
+            aria-label="Next and previous page"
+            class="mt-16 flex max-w-[44rem] justify-between gap-6 border-t border-line pt-6 text-sm"
+          >
+            {previous ? (
+              <a href={docHref(previous)} class="text-muted transition-colors hover:text-fg">
+                ← {previous.data.title}
+              </a>
+            ) : (
+              <span />
+            )}
+            {next ? (
+              <a href={docHref(next)} class="text-right text-muted transition-colors hover:text-fg">
+                {next.data.title} →
+              </a>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )
+      }
+    </main>
+
+    {
+      sections.length > 1 && (
+        <nav
+          aria-label="On this page"
+          class="docs-nav max-xl:hidden xl:sticky xl:top-0 xl:max-h-svh xl:self-start xl:overflow-y-auto xl:py-12"
+        >
+          <ul>
+            {sections.map((h) => (
+              <li>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+  <div class="mt-16 border-t border-line"><Footer /></div>
+</Base>
+
+<style>
+  .docs-nav a {
+    display: block;
+    padding-block: 0.3rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--muted);
+    transition: color 0.15s;
+  }
+  .docs-nav a:hover,
+  .docs-nav a[aria-current] {
+    color: var(--fg);
+  }
+  .docs-nav a[aria-current] {
+    font-weight: 500;
+  }
+  .skip {
+    position: absolute;
+    left: 1rem;
+    top: -3rem;
+    z-index: 10;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 0.875rem;
+  }
+  .skip:focus {
+    top: 1rem;
+  }
+</style>

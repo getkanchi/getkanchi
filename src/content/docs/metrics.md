@@ -76,9 +76,11 @@ One hour after a worker went offline, Kanchi removes its series.
 | `kanchi_ingest_clock_fallback_total` | Counter | `reason` | Events that got Kanchi's receive time. `reason` is `missing`, `ahead` or `behind`. |
 | `kanchi_ingest_receiver_reconnects_total` | Counter | | Reconnects to the broker |
 | `kanchi_ingest_receiver_blocked` | Gauge | | `1` while the receiver waits for room in the queue |
-| `kanchi_ingest_leader` | Gauge | | `1` on the process that reads events |
+| `kanchi_ingest_leader` | Gauge | | `1` on the process that holds the ingest lock and reads events |
+| `kanchi_ingest_oldest_wait_seconds` | Gauge | | How long the oldest event in the queue in memory has waited to be written. `0` when the queue is empty. Unlike `kanchi_ingest_lag_seconds`, it grows while nothing is written. |
+| `kanchi_broker_connected` | Gauge | | `1` while the receiver of this process runs and is attached to the broker, the rule that `/api/health` uses. `0` while it connects or reconnects, when the broker is down, and on a process without the ingest lock. |
 
-[Ingest and health](/docs/ingest/) tells you what these mean.
+[Ingest and health](/docs/ingest/) tells you what these mean, and which alerts to set instead of a readiness probe.
 
 ## Queues and stuck tasks
 
@@ -90,6 +92,7 @@ One hour after a worker went offline, Kanchi removes its series.
 | `kanchi_queue_oldest_message_age_seconds` | Gauge | `queue` | Redis only: the age of the oldest waiting message, when Kanchi saw it sent |
 | `kanchi_queue_series_dropped` | Gauge | | Known queues without series, because of `KANCHI_QUEUE_METRICS_MAX_SERIES` |
 | `kanchi_queue_depth_available` | Gauge | | `1` while this process reads queue depth from the broker |
+| `kanchi_queues_needing_attention` | Gauge | | Queues that need attention now: messages wait and no worker consumes them, the backlog grows, a message waited more than 5 minutes, or the broker has no queue of that name. The same verdict as the **Queues** page. |
 | `kanchi_stuck_tasks` | Gauge | `reason` | Tasks that are stuck now |
 | `kanchi_stuck_tasks_detected_total` | Counter | `reason` | Tasks that became stuck |
 | `kanchi_stuck_detection_paused` | Gauge | | `1` while stuck-task detection pauses |
@@ -100,6 +103,12 @@ For example, alert on a queue without consumers:
 
 ```
 kanchi_queue_messages > 0 and kanchi_queue_consumers == 0
+```
+
+Or on any queue that needs attention:
+
+```
+max(kanchi_queues_needing_attention) > 0
 ```
 
 [Queues and stuck tasks](/docs/queues-and-stuck-tasks/) tells you what these mean.

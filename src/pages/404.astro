@@ -1,0 +1,26 @@
+---
+import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
+import Base from "../layouts/Base.astro";
+import { LINKS } from "../lib/links";
+---
+
+<Base title="Not found · Kanchi" description="This page does not exist.">
+  <div class="flex min-h-svh flex-col">
+    <Nav />
+    <main class="wrap flex-1 pt-20 pb-28 sm:pt-32">
+      <h1 class="max-w-[16ch] text-[clamp(2rem,5vw,3.75rem)] leading-[1.03] font-semibold tracking-[-0.045em]">
+        This page is not here.
+      </h1>
+      <p class="mt-6 max-w-[36rem] text-[17px] leading-[1.6] text-muted text-pretty">
+        The site was rebuilt in December 2026 and some addresses changed. The documentation and the changelog
+        are one click away.
+      </p>
+      <div class="mt-9 flex flex-wrap gap-3">
+        <a href={LINKS.docs} class="btn btn-solid">Read the docs</a>
+        <a href={LINKS.changelog} class="btn btn-line">Changelog</a>
+      </div>
+    </main>
+    <div class="border-t border-line"><Footer /></div>
+  </div>
+</Base>

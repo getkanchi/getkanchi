@@ -17,6 +17,8 @@ An environment is a named set of patterns. It shows only the tasks of some queue
 6. Select **Set as default** if this environment must show when a link names no environment.
 7. Click **Save**.
 
+Each environment has a name that no other environment has. A name that is taken gets an error that says so (HTTP 409 in the API).
+
 ## How Kanchi matches
 
 Kanchi uses one rule everywhere: in the lists, in the live updates, on the issues and on the workers.
@@ -40,7 +42,9 @@ Kanchi uses one rule everywhere: in the lists, in the live updates, on the issue
 - A task belongs to the environment when it matches one of the queue patterns **and** one of the worker patterns.
 - An environment without queue patterns does not check the queue. An environment without worker patterns does not check the worker.
 
-Kanchi knows the queue of a task from `task-sent` events. Without them, Kanchi does not know the queue of most tasks, and queue patterns do not match them. [Start](/docs/) shows how to turn on `task_send_sent_event`.
+Kanchi knows the queue of a task from `task-sent` events. Without them, Kanchi does not know the queue or the routing key of most tasks. It stores them as unknown, and no queue pattern matches them, also not `*`. [Start](/docs/) shows how to turn on `task_send_sent_event`.
+
+Kanchi 2.1 stored the routing key `default` when Celery did not report one, so a pattern such as `default` matched those tasks. The upgrade to 3.0 changes these values to unknown. A routing key `default` that a `task-sent` event reported stays.
 
 ### Workers
 
@@ -48,7 +52,11 @@ A worker belongs to the environment when its host name matches one of the worker
 
 ### Queues
 
-The **Queues** page shows the queues whose name matches one of the queue patterns. Worker patterns do not hide queues.
+The **Queues** page shows the queues whose name matches one of the queue patterns. Worker patterns do not hide queues: a queue that no worker of the environment consumes is the one that you need to see.
+
+The **Stuck tasks** page uses the rule for tasks.
+
+The server applies the environment. The API takes it as `?environment=<id>` on the task list, the issues, the workers, the queues and the stuck tasks, and the live updates of each browser are filtered by the environment of that browser.
 
 ## Select an environment
 

@@ -251,7 +251,7 @@ The changes are in order of how likely they are to affect you.
 
 ### Source installs
 
-- **Python 3.11 or newer is required.** 2.1 needed 3.10.
+- **Python 3.11 or newer is required.** 2.1.0 needed 3.10; 2.1.1 already needs 3.11.
 - **`main.py` is gone.** Start Kanchi with `python app.py`.
 
 ## Older upgrades

@@ -1,0 +1,49 @@
+---
+title: "Dependency security updates"
+description: "Upgrades the backend and frontend dependencies to versions without known advisories. Running from source now needs Python 3.11 and Node 22.22."
+date: "2026-12-09"
+version: "2.1.1"
+tags: ["Security"]
+---
+
+Kanchi 2.1.1 is a security release. It upgrades the backend and frontend
+dependencies to versions without known advisories. Nothing in the app is meant
+to look or behave differently.
+
+## Security
+
+**Backend**
+The packages Kanchi 2.1.0 locked had known advisories in aiohttp, PyJWT, anyio,
+idna, Mako, and python-dotenv. `pip-audit` now reports none for the production
+dependencies. aiohttp goes from 3.10 to 3.14, Starlette from 1.3 to 1.10,
+FastAPI from 0.138 to 0.165, and Uvicorn from 0.24 to 0.55. SQLAlchemy 2.1,
+Celery and kombu 5.7, redis-py 8.2, Pydantic 2.14, and the database drivers
+move to current releases too.
+
+**Frontend**
+`npm audit` reported 52 advisories for 2.1.0, 5 of them critical and 28 high.
+It now reports 14, none critical and 1 high. Nuxt goes from 4.1 to 4.7, Vite
+from 7 to 8, Vue to 3.5.46, Pinia from 3 to 4, vue-router from 4 to 5, and
+axios from 1.12 to 1.21.
+
+**What is left**
+The 14 remaining advisories are in `tar`, `minimatch`, and `glob`, which are
+used while building the UI. The Docker image contains only the built static UI
+and no Node packages.
+
+## What's changed
+
+**Python 3.11 or newer**
+Running Kanchi from source now needs Python 3.11 (was 3.10). The Docker image
+already runs Python 3.12.
+
+**Node 22.22 or newer**
+Building the frontend from source now needs Node 22.22. Node 20 is past its end
+of life, so the image is built on Node 26.
+
+---
+
+With Docker, upgrade normally: pull the latest image and restart. From source,
+check your Python and Node versions against the minimums above, then reinstall
+the dependencies (`poetry install` in `agent/`, `npm ci` in `frontend/`) and
+rebuild the UI. No database migrations or configuration changes are required.

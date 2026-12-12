@@ -1,24 +1,28 @@
 ---
 import Footer from "../components/Footer.astro";
 import Nav from "../components/Nav.astro";
+import Ribbon from "../components/Ribbon.astro";
 import Shot from "../components/Shot.astro";
 import Base from "../layouts/Base.astro";
+import { allReleases, releaseHref } from "../lib/changelog";
 import {
-  EVENTS,
-  EVENTS_CAPTION,
   HEADLINE,
   INTRO,
+  PICTURE_NOTE,
   QUESTIONS,
   SETUP,
   SPECS,
+  SPECS_ACTION,
 } from "../lib/content";
 import { LINKS } from "../lib/links";
 import { SITE } from "../lib/site";
 
 // The headline one sentence to a line.
 const sentences = HEADLINE.split(/(?<=\.) /);
+const [latest] = await allReleases();
 
-const SIZES = "(min-width: 1344px) 860px, (min-width: 1024px) 64vw, 94vw";
+// The pictures are shown at their own size where there is room: the app's text stays legible.
+const SIZES = "(min-width: 1024px) 820px, calc(100vw - 2rem)";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -28,110 +32,116 @@ const jsonLd = {
   url: SITE.url,
   applicationCategory: "DeveloperApplication",
   operatingSystem: "Linux, macOS, Windows (Docker)",
-  softwareVersion: SITE.version,
+  softwareVersion: latest?.data.version ?? SITE.version,
   license: "https://opensource.org/licenses/MIT",
   codeRepository: LINKS.repo,
   downloadUrl: "https://hub.docker.com/r/getkanchi/kanchi",
   isAccessibleForFree: true,
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
+
+const arrow = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4"/></svg>`;
 ---
 
 <Base title="Kanchi: see every Celery task, rerun the failed ones" jsonLd={jsonLd}>
   <Nav home="#top" />
   <main id="top">
-    <section class="wrap pt-10 pb-12 sm:pt-14 lg:pt-20 lg:pb-14">
-      <div class="grid gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <h1 class="title-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-copy">
+        {
+          latest && (
+            <a href={releaseHref(latest)} class="release">
+              <span class="num">{latest.data.version}</span>
+              <span class="release-title">{latest.data.title}</span>
+              <Fragment set:html={arrow} />
+            </a>
+          )
+        }
+        <h1 id="hero-title" class="title-1">
           {sentences.map((sentence) => <span class="block">{sentence}</span>)}
         </h1>
-        <div class="lg:pt-2.5">
-          <p class="max-w-[34rem] text-[17px] leading-[1.6] text-pretty">{INTRO}</p>
-          <div class="mt-6 flex flex-wrap gap-3">
-            <a href={LINKS.start} class="btn btn-fill">Run it with Docker <span aria-hidden="true">→</span></a>
-            <a href={LINKS.repo} class="btn">Source on GitHub</a>
-          </div>
+        <p class="intro">{INTRO}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href={LINKS.start} class="btn btn-solid btn-lg">Run it with Docker <Fragment set:html={arrow} /></a>
+          <a href={LINKS.repo} class="btn btn-lg">Source on GitHub</a>
         </div>
       </div>
 
-      <figure class="mt-10 lg:mt-14">
-        <div class="pane log mono">
-          <table>
-            <caption class="sr-only">Example events</caption>
-            <thead>
-              <tr>
-                <th scope="col">time</th>
-                <th scope="col">event</th>
-                <th scope="col">task or worker</th>
-                <th scope="col" class="id">id</th>
-                <th scope="col">detail</th>
-              </tr>
-            </thead>
-            <tbody>
-              {
-                EVENTS.map((e) => (
-                  <tr class={`is-${e.state}`}>
-                    <td class="time">{e.time}</td>
-                    <td class="event">{e.event}</td>
-                    <td class="subject">{e.subject}</td>
-                    <td class="id">{e.id}</td>
-                    <td class="detail">{e.detail}</td>
-                  </tr>
-                ))
-              }
-            </tbody>
-          </table>
-        </div>
-        <figcaption class="mt-2.5 max-w-[48rem] text-[13px] leading-[1.5] text-faint">{EVENTS_CAPTION}</figcaption>
+      <div class="depth-ribbon"><Ribbon /></div>
+
+      <figure class="wrap window">
+        <Shot
+          name="dashboard"
+          alt="Kanchi's dashboard on a calm day: everything is running as usual, all workers online, and the tasks processed in the last six hours inside the shaded range where they usually are."
+          sizes="(min-width: 1200px) 1120px, calc(100vw - 2rem)"
+          eager
+        />
+        <figcaption class="note">{PICTURE_NOTE}</figcaption>
       </figure>
     </section>
 
     <div class="wrap">
       {
         QUESTIONS.map((q) => (
-          <section
-            id={q.id}
-            aria-labelledby={`${q.id}-q`}
-            class="grid gap-x-14 gap-y-6 border-t border-line py-10 sm:py-14 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:py-16"
-          >
-            <div>
+          <section id={q.id} aria-labelledby={`${q.id}-q`} class="question">
+            <div class="question-text rise">
               <h2 id={`${q.id}-q`} class="title-2">
                 {q.question}
               </h2>
-              <p class="mt-4 max-w-[30rem] text-[16px] leading-[1.65] text-muted text-pretty">{q.text}</p>
+              <p class="lede">{q.text}</p>
+              <a href={q.action.href} class="action mt-6">
+                {q.action.label} <Fragment set:html={arrow} />
+              </a>
             </div>
-            <Shot name={q.shot} alt={q.alt} caption={q.caption} sizes={SIZES} />
+            <div class="question-shot rise rise-late">
+              <div class="drift">
+                <Shot name={q.shot} alt={q.alt} sizes={SIZES} />
+              </div>
+            </div>
           </section>
         ))
       }
     </div>
 
-    <section id="run" aria-labelledby="run-title" class="border-t border-line">
-      <div class="wrap grid gap-x-14 gap-y-8 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:pt-20">
-        <div>
+    <section id="run" aria-labelledby="run-title" class="run">
+      <div class="wrap grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div class="rise">
           <h2 id="run-title" class="title-2">{SETUP.title}</h2>
-          <p class="mt-4 max-w-[30rem] text-[16px] leading-[1.65] text-muted text-pretty">{SETUP.text}</p>
-          <a href={LINKS.start} class="btn mt-6">Read the Start page <span aria-hidden="true">→</span></a>
+          <p class="lede">{SETUP.text}</p>
+          <a href={SETUP.action.href} class="action mt-6">{SETUP.action.label} <Fragment set:html={arrow} /></a>
         </div>
-        <div class="pane term mono" role="group" aria-label="Setup, as shell commands">
+        <div class="term rise rise-late" role="group" aria-label="Setup, as shell commands">
           {
-            SETUP.session.map((line) => (
+            SETUP.session.map((line, i) => (
               <div class="step">
-                <p class="note"># {line.note}</p>
-                {line.command && <p class="cmd"><span class="prompt" aria-hidden="true">$ </span>{line.command}</p>}
+                <span class="step-n num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div class="min-w-0">
+                  <p class="step-note">{line.note}</p>
+                  {line.command && (
+                    <p class="step-cmd mono" data-copy={line.command}>
+                      <code>{line.command}</code>
+                    </p>
+                  )}
+                </div>
               </div>
             ))
           }
         </div>
       </div>
 
-      <div class="wrap pt-14 pb-20 sm:pt-20 sm:pb-28">
-        <dl class="specs border-t border-line-strong">
+      <div class="wrap grid gap-x-16 gap-y-8 pt-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div class="rise">
+          <h2 class="title-3">What it runs on, and what it keeps</h2>
+          <a href={SPECS_ACTION.href} class="action mt-4">{SPECS_ACTION.label} <Fragment set:html={arrow} /></a>
+        </div>
+        <dl class="specs rise rise-late">
           {
             SPECS.map((spec) => (
               <div>
-                <dt class="mono">{spec.term}</dt>
-                <dd class="text-pretty">{spec.text}</dd>
+                <dt>{spec.term}</dt>
+                <dd>{spec.text}</dd>
               </div>
             ))
           }
@@ -142,160 +152,219 @@ const jsonLd = {
   <Footer />
 </Base>
 
+<script>
+  import "../scripts/copy";
+</script>
+
 <style>
-  /* The events: a table set like a log, in the pane that machine output always gets. */
-  .log {
-    padding: 0.5rem 0;
-    overflow-x: auto;
+  /* The hero: the words, then the band as a material running edge to edge, then the app on it. */
+  .hero {
+    position: relative;
+    padding-top: clamp(3rem, 2rem + 5vw, 6.5rem);
   }
-  .log table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--pane-fg);
+  .release {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    height: var(--control-sm);
+    margin-bottom: 1.75rem;
+    padding: 0 0.75rem 0 0.375rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-fill);
+    font-size: var(--text-md);
+    color: var(--fg-muted);
+    transition:
+      background-color var(--duration-fast),
+      color var(--duration-fast);
   }
-  .log th {
-    padding: 0.55rem 1rem 0.65rem;
-    font-weight: 400;
-    font-size: 12px;
-    text-align: left;
-    color: var(--pane-faint);
+  .release:hover {
+    background: var(--bg-fill-hover);
+    color: var(--fg-default);
+  }
+  .release .num {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-ring);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--fg-default);
+  }
+  .release-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .log td {
-    padding: 0.42rem 1rem;
-    vertical-align: baseline;
-    white-space: nowrap;
-  }
-  .log th:first-child,
-  .log td:first-child {
-    padding-left: 1.25rem;
-  }
-  .log tr + tr,
-  .log thead + tbody tr:first-child {
-    border-top: 1px solid var(--pane-line);
-  }
-  .log .time,
-  .log .id {
-    color: var(--pane-faint);
-    font-variant-numeric: tabular-nums;
-  }
-  .log .event {
-    color: var(--pane-muted);
-  }
-  .log .detail {
-    width: 100%;
-    color: var(--pane-muted);
-  }
-  .log .is-failed .event {
-    color: var(--failed);
-  }
-  .log .is-orphaned .event {
-    color: var(--orphaned);
-  }
-  .log .is-succeeded .event {
-    color: var(--succeeded);
-  }
-  .log .is-action .event,
-  .log .is-action .detail {
-    color: var(--pane-fg);
-  }
-  .log .is-action .event::before {
-    content: "› ";
-  }
-
-  /* Narrow screens: each event on three short lines, no sideways scroll. */
-  @media (max-width: 47.99rem) {
-    .log {
-      padding: 0.25rem 0;
-    }
-    .log thead {
-      display: none;
-    }
-    .log table,
-    .log tbody,
-    .log tr {
-      display: block;
-    }
-    .log table {
-      font-size: 12px;
-    }
-    .log tr {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 0.75rem;
-      padding: 0.5rem 0.875rem;
-    }
-    .log thead + tbody tr:first-child {
-      border-top: 0;
-    }
-    .log td,
-    .log td:first-child {
-      padding: 0;
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
-    .log .subject,
-    .log .detail {
-      grid-column: 1 / -1;
-    }
-    .log .id {
-      display: none;
-    }
-    .log .detail:empty {
-      display: none;
-    }
-  }
-
-  /* The setup as the shell session it is. */
-  .term {
-    align-self: start;
-    padding: 1.1rem 1.25rem;
-    font-size: 13px;
+  .intro {
+    max-width: 36rem;
+    margin-top: 1.5rem;
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
     line-height: 1.6;
-    color: var(--pane-fg);
+    color: var(--fg-muted);
+    text-wrap: pretty;
   }
-  .term .step + .step {
+  .depth-ribbon {
+    margin-top: clamp(-2.5rem, -2vw, -0.5rem);
+  }
+  /* The app's window lies on the band: its top edge crosses the band's lower half. */
+  .window {
+    position: relative;
+    z-index: 1;
+    max-width: calc(70rem + 2 * var(--gutter));
+    margin-top: clamp(-7.5rem, -8vw, -3rem);
+    animation: enter calc(var(--duration-enter) * 1.6) var(--ease-out) 120ms both;
+  }
+  .window :global(.shot) {
+    max-width: none;
+  }
+  .note {
+    margin-top: 0.875rem;
+    font-size: var(--text-md);
+    color: var(--fg-subtle);
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .window {
+      animation: none;
+    }
+  }
+  /* Scrolling away, the band recedes: it moves slower than the page and fades a little. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .depth-ribbon {
+        animation: recede linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 80vh;
+      }
+    }
+  }
+  @keyframes recede {
+    to {
+      translate: 0 22%;
+      opacity: 0.45;
+    }
+  }
+
+  /* One question to a section: the answer on the left, the screen that shows it on the right. */
+  .question {
+    display: grid;
+    gap: 2.5rem 4rem;
+    padding-block: clamp(4rem, 3rem + 4vw, 7.5rem) 0;
+    align-items: center;
+  }
+  .question:first-child {
+    padding-top: clamp(5rem, 4rem + 5vw, 9rem);
+  }
+  @media (min-width: 64rem) {
+    .question {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+    /* A screen keeps its own size where the page has room, reaching into the margin. */
+    .question-shot {
+      width: calc(100% + (100vw - min(100vw, var(--wrap))) / 2 + var(--gutter) - 1.5rem);
+      max-width: 820px;
+    }
+  }
+  .question-text {
+    max-width: 30rem;
+  }
+  .lede {
     margin-top: 1rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--fg-muted);
+    text-wrap: pretty;
   }
-  .term .note {
-    color: var(--pane-faint);
+
+  /* The setup: numbered steps, each command on the app's sunken surface with a copy button. */
+  .run {
+    padding-block: clamp(6rem, 4rem + 6vw, 10rem) clamp(5rem, 4rem + 4vw, 8rem);
   }
-  .term .cmd {
+  .term {
+    max-width: 50rem;
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    border-radius: var(--radius-2xl);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-raised);
+    align-self: start;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+  .step-n {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-fill);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--fg-muted);
+  }
+  .step-note {
+    padding-top: 0.0625rem;
+    font-size: var(--text-lg);
+    line-height: 1.5;
+    color: var(--fg-default);
     overflow-wrap: anywhere;
   }
-  .term .prompt {
-    color: var(--pane-faint);
-    user-select: none;
+  .step-cmd {
+    position: relative;
+    margin-top: 0.5rem;
+    padding: 0.625rem 2.75rem 0.625rem 0.875rem;
+    border-radius: var(--radius-xl);
+    background: var(--bg-sunken);
+    box-shadow: var(--shadow-ring);
+    font-size: var(--text-md);
+    line-height: 1.6;
+    color: var(--fg-default);
+    overflow-wrap: anywhere;
+  }
+  .step-cmd :global(.copy) {
+    top: 50%;
+    translate: 0 -50%;
   }
 
-  /* What it runs on: one row each, the term in mono. */
+  /* What it runs on: one row each, as in the app's lists. */
+  .specs {
+    max-width: 50rem;
+    border-radius: var(--radius-2xl);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-raised);
+  }
   .specs > div {
     display: grid;
-    gap: 0.25rem 2rem;
-    padding-block: 1rem;
-    border-bottom: 1px solid var(--line);
+    gap: 0.25rem 1.5rem;
+    padding: 1rem 1.5rem;
+  }
+  .specs > div + div {
+    border-top: 1px solid var(--border-subtle);
   }
   @media (min-width: 40rem) {
     .specs > div {
-      grid-template-columns: 10rem minmax(0, 1fr);
-    }
-  }
-  @media (min-width: 64rem) {
-    .specs > div {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-      column-gap: 3.5rem;
+      grid-template-columns: 7rem minmax(0, 1fr);
     }
   }
   .specs dt {
-    font-size: 13px;
-    line-height: 1.65;
-    color: var(--fg);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    line-height: 1.6;
+    color: var(--fg-default);
   }
   .specs dd {
-    max-width: 44rem;
-    line-height: 1.65;
-    color: var(--muted);
+    font-size: var(--text-lg);
+    line-height: 1.6;
+    color: var(--fg-muted);
   }
 </style>

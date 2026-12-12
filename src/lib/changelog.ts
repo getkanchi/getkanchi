@@ -1,4 +1,5 @@
 import { type CollectionEntry, getCollection } from "astro:content";
+import { SITE } from "./site";
 
 export type Release = CollectionEntry<"changelog">;
 
@@ -9,6 +10,12 @@ export async function allReleases(): Promise<Release[]> {
     (a, b) =>
       b.data.date.localeCompare(a.data.date) || b.id.localeCompare(a.id),
   );
+}
+
+/** The newest release's version: what the nav, the footer and the home page call the latest. */
+export async function latestVersion(): Promise<string> {
+  const [latest] = await allReleases();
+  return latest?.data.version ?? SITE.version;
 }
 
 /** A release's own address: its version, or its file name when it has none. */

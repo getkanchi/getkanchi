@@ -1,6 +1,6 @@
 ---
+import { latestVersion } from "../lib/changelog";
 import { LINKS } from "../lib/links";
-import { SITE } from "../lib/site";
 import Mark from "./Mark.astro";
 
 const GROUPS: { name: string; links: { label: string; href: string }[] }[] = [
@@ -8,7 +8,7 @@ const GROUPS: { name: string; links: { label: string; href: string }[] }[] = [
     name: "Read",
     links: [
       { label: "Documentation", href: LINKS.docs },
-      { label: "Start", href: LINKS.start },
+      { label: "Run it with Docker", href: LINKS.start },
       { label: "Configuration", href: "/docs/configuration/" },
     ],
   },
@@ -29,26 +29,29 @@ const GROUPS: { name: string; links: { label: string; href: string }[] }[] = [
     ],
   },
 ];
+const version = await latestVersion();
 ---
 
-<footer class="border-t border-line">
-  <div class="wrap grid gap-x-10 gap-y-10 py-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_repeat(3,10rem)]">
+<footer class="site-footer">
+  <div class="wrap grid gap-x-10 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_repeat(3,10rem)]">
     <div class="max-w-[22rem]">
-      <p class="mono flex items-center gap-2 text-[14px] font-medium tracking-[-0.03em] text-fg">
-        <Mark size={17} />
+      <p class="flex items-center gap-2 text-[15px] font-[550] tracking-[-0.006em] text-fg">
+        <Mark size={20} />
         Kanchi
       </p>
-      <p class="mt-3 text-sm leading-[1.6] text-muted">
+      <p class="mt-3 text-[14px] leading-[1.6] text-muted">
         A self-hosted dashboard for Celery. It reads your broker's events and keeps them in your database.
       </p>
-      <p class="mono mt-4 text-[12px] text-faint">
-        <a href={`/changelog/${SITE.version}/`} class="transition-colors hover:text-fg">v{SITE.version}</a>
+      <p class="mt-4 text-[13px] text-subtle">
+        <a href={`/changelog/${version}/`} class="num transition-colors hover:text-fg">Version {version}</a>
+        <span aria-hidden="true"> · </span>
+        No tracking on this site
       </p>
     </div>
     {
       GROUPS.map((group) => (
-        <nav aria-label={group.name} class="text-sm">
-          <p class="mono text-[12px] text-faint">{group.name}</p>
+        <nav aria-label={group.name} class="text-[14px]">
+          <p class="text-[13px] text-subtle">{group.name}</p>
           <ul class="mt-3 grid gap-2">
             {group.links.map((link) => (
               <li>
@@ -63,3 +66,9 @@ const GROUPS: { name: string; links: { label: string; href: string }[] }[] = [
     }
   </div>
 </footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border-subtle);
+  }
+</style>

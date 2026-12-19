@@ -5,7 +5,7 @@ group: Run
 order: 2
 ---
 
-Kanchi stores each task event, the latest state of each task, issues, workflows, actions and settings in one database. This page shows how to select SQLite, PostgreSQL or MySQL, and what each one needs.
+Kanchi stores each task event, the latest state of each task, workflows, reruns and settings in one database. This page shows how to select SQLite, PostgreSQL or MySQL, and what each one needs.
 
 ## Select a database
 
@@ -75,7 +75,7 @@ Kanchi sets the time zone of each of its sessions to UTC.
 MySQL usually compares text without regard to upper and lower case or accents, so `SendEmail` and `sendemail` are equal. SQLite and PostgreSQL do not do this. Kanchi stores identifiers with a binary collation on MySQL: task IDs and names, host names, queues, states and keys. So these compare exactly on all three databases:
 
 - Filters with `is`, `not`, `in` and `not_in` compare with upper and lower case.
-- Environment patterns compare with upper and lower case.
+- In the task list and on the **Dashboard**, environment patterns compare with upper and lower case. [Environments](/docs/environments/#upper-and-lower-case) tells you more.
 - The search box, and filters with `contains` and `starts`, still ignore upper and lower case.
 
 Text for people, such as exceptions, tracebacks and descriptions, keeps the default collation of the table.
@@ -101,7 +101,7 @@ If a migration fails, Kanchi does not start. The log shows the error.
 
 Migrations run under a lock: an advisory lock on PostgreSQL, a named lock (`GET_LOCK`) on MySQL, and a lock on the file `<database>.migration-lock` on SQLite. When two processes start at the same time, the second one waits for the first.
 
-[Upgrade](/docs/upgrade/) tells you how long the migrations of 3.0 take on a large database.
+[Upgrade](/docs/upgrade/) tells you what the migrations of 2.2 change, and how long they take on a large database.
 
 ## One process ingests
 

@@ -154,5 +154,6 @@ toast or an error left on the page. Still, look at all twelve before committing 
 ## Hosting
 
 `pnpm build` writes a static site to `dist/`, so any static host works. The live site is on Vercel,
-which builds each push to `main`. Old documentation addresses forward with small HTML pages that
+which builds each push to `main`. `vercel.json` names the framework and the output, and installs
+with the pnpm in `packageManager`: the Vercel project was set up for the earlier Next.js site. Old documentation addresses forward with small HTML pages that
 the build writes, so they work on any host.

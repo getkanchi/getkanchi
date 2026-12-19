@@ -5,7 +5,7 @@ group: Use
 order: 9
 ---
 
-A task can tell Kanchi how far it is. The `kanchi-sdk` package sends a percentage, a message and a list of steps. Kanchi shows them on the task page and in the **Executions** table.
+A task can tell Kanchi how far it is. The `kanchi-sdk` package sends a percentage, a message and a list of steps. Kanchi shows them on the run, next to the task list and on the task page.
 
 ## Install
 
@@ -94,9 +94,9 @@ The SDK drops a step without `key` or `label`. When you call `define_kanchi_step
 
 ## What Kanchi shows
 
-- On the task page, **Progress** shows the latest percentage and message. It also shows the steps.
-- In an open row of the **Executions** table, **Progress** shows the percentage.
-- When progress arrives before the `task-started` event, the task page says that a worker runs the task. A worker with the solo pool sends `task-started` only when the task ends.
+- On the run, next to the task list and on the task page, **Progress** shows the latest percentage as a bar, the latest message, and the steps.
+- The section shows only for a task that sent progress or steps. Most tasks never do.
+- Before the first percentage arrives, it says **No updates** and **Awaiting first progress update**.
 
 A step shows as done when one of these is true:
 

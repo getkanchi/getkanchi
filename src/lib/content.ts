@@ -1,5 +1,5 @@
 /**
- * The home page's words. Each claim is something Kanchi 2.1 does; README.md lists the file in the
+ * The home page's words. Each claim is something Kanchi 2.2 does; README.md lists the file in the
  * Kanchi repository that backs each one. Names match the app's own: task, worker, rerun,
  * orphaned, workflow, resolved. Every section ends in something the reader can do next.
  */
@@ -59,23 +59,23 @@ export const QUESTIONS: Question[] = [
   {
     id: "rerun",
     question: "Can I run it again safely?",
-    text: "Rerun one task or up to 100 at once. Kanchi checks each payload first: you fix values that were cut off, skip tasks that must not run again, and send the rest.",
+    text: "Rerun one task or up to 100 at once. When Celery cut off the arguments of a task, fill in the missing part on its own run. A bulk rerun leaves such tasks out and says how many.",
     shot: "rerun",
-    alt: "The failures of charge_subscription, latest first, each with its arguments; one cannot be selected because its arguments were cut off.",
+    alt: "The failures of charge_subscription, latest first, each with its arguments; one is marked as having its arguments cut off.",
     action: {
-      label: "Check the inputs before a rerun",
-      href: "/docs/fix-a-failed-task/#check-the-inputs-before-you-rerun",
+      label: "Arguments Kanchi cannot send as they are",
+      href: "/docs/fix-a-failed-task/#arguments-that-kanchi-cannot-send-as-they-are",
     },
   },
   {
     id: "record",
     question: "Who already dealt with it?",
-    text: "Kanchi keeps each action: which tasks were sent as they were, sent after a repair or skipped, and the task each rerun created.",
+    text: "Each run says who reran it, when, with which changed values, and whether the rerun worked. Open the rerun from that line. A resolved failure says who resolved it.",
     shot: "record",
     alt: "A failed task's page: under its Rerun, Edit and rerun and Resolve buttons, a line saying when it was rerun, with one changed value, and that the rerun worked.",
     action: {
-      label: "The activity log",
-      href: "/docs/fix-a-failed-task/#the-activity-log",
+      label: "Rerun a task",
+      href: "/docs/fix-a-failed-task/#rerun-a-task",
     },
   },
   {
@@ -123,7 +123,7 @@ export const SPECS: { term: string; text: string }[] = [
   },
   {
     term: "Retention",
-    text: "Set how many days to keep successful tasks, failed tasks and logs. Preview a cleanup before it deletes anything, or let it run on a schedule.",
+    text: "Set how many days to keep successful runs, failed runs, and worker events and workflow runs. Preview a cleanup before it deletes anything, or let it run on a schedule.",
   },
   {
     term: "Licence",

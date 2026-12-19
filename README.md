@@ -37,7 +37,7 @@ pnpm og           # redraws public/og.png and public/apple-touch-icon.png
 | Old documentation addresses                  | `astro.config.mjs` (`OLD_DOCS`)                                                 |
 | The release notes                            | `src/content/changelog/<date>.md` (one file per release)                        |
 | Their pages and the feed                     | `src/pages/changelog/`, `src/layouts/Changelog.astro`, `src/lib/changelog.ts`   |
-| Pictures of the app                          | `src/components/Shot.astro`, `src/lib/shots.ts`, `src/assets/prototype/`        |
+| Pictures of the app                          | `src/components/Shot.astro`, `src/lib/shots.ts`, `src/assets/shots/`            |
 | The logo mark                                | `src/lib/mark.ts`, `src/components/Mark.astro`, `public/favicon.svg`            |
 | Link preview and home-screen icon            | `public/og.png`, `public/apple-touch-icon.png`, drawn by `scripts/og-image.mjs` |
 | Release notes from Kanchi's commits          | `scripts/kanchi-release.mjs`, see `RELEASE.md`                                  |
@@ -114,17 +114,38 @@ full and lists the rest; each release has its own page at `/changelog/<version>/
 
 ## Pictures of the app
 
-The home page's pictures are **screens of the design prototype**, not of the released app: they show
-Kanchi's next look, which is not released yet, and the page says so under the first picture. Replace
-them with captures of the real app once it has the new look.
+The home page's pictures are screenshots of Kanchi, in both themes at 2×:
+`src/assets/shots/<name>-dark.png` and `-light.png`. The build writes them as WebP in up to six
+widths, and the page shows the one for the visitor's theme. The current ones are of Kanchi
+`f959b2cf`, the redesign before its release.
 
-They were captured at 2× from the design prototype, which is not part of this repository, as
-`src/assets/prototype/<name>-dark.png` and `-light.png`. The build writes them as WebP in up to six
-widths, and the page shows the one for the visitor's theme.
+`pnpm capture:kanchi` takes all twelve again. It needs Docker, Playwright's Chromium
+(`pnpm exec playwright install chromium`) and a Kanchi checkout set up as its `AGENTS.md` says
+(`agent/.venv` and `frontend/node_modules`), at `KANCHI_DIR` (default `../kanchi`). In about three
+minutes it:
 
-`pnpm capture:kanchi` still captures the real app: it seeds a database, starts Kanchi from
-`../kanchi`, and writes `src/assets/shots/<surface>-<theme>.png`. When the app has the new look,
-capture the same views, and point `src/lib/shots.ts` and the names in `src/lib/content.ts` at them.
+1. builds Kanchi's UI (`make build-ui`) and starts, on free ports, a Redis in Docker, Kanchi the way
+   it runs in production (`python app.py`, sign-in off, a scratch SQLite database), the eight
+   Celery workers of a made-up shop (`scripts/kanchi-demo/`) and a stand-in for Slack. It never
+   takes the ports of Kanchi's sandbox (13000, 18765, 18766, 16379) or of the site's previews
+   (4343–4345);
+2. writes eight days of history through Kanchi's own ingest (`scripts/kanchi-marketing-seed.py`),
+   so the Dashboard has the usual range it compares today with;
+3. plays the story the pictures tell: a calm morning (`dashboard`); the payment gateway slows
+   down and `charge_subscription` fails, while `sync-3` is stopped in the middle of a task
+   (`failing`, `task`, `rerun`); one failed charge goes through "Edit and rerun" with a longer
+   timeout and works (`record`); the four workflows and their runs (`workflows`);
+4. stops exactly what it started, by the pids and container id it recorded in
+   `.capture-workbench/started.json`, also when a step fails or on Ctrl-C.
+
+Flags: `--only task,rerun` writes only those pictures (the story still runs), `--skip-build` uses
+the UI already in `agent/ui`, `--headed` shows the browser, `--keep-open` leaves everything running
+at the end until Ctrl-C, `--work-dir` moves `.capture-workbench/`. The workers are `<name>@pod`
+and reruns come from `kanchi`, so no picture names the computer that took it. Clock times on the
+pictures are the local time of the run.
+
+A step that does not reach its state fails the run instead of taking the picture, and so does a
+toast or an error left on the page. Still, look at all twelve before committing them.
 
 ## Hosting
 

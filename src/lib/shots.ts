@@ -2,13 +2,12 @@ import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 
 /**
- * The home page's pictures: screens of the design prototype, captured at 2x into
- * src/assets/prototype/<name>-dark.png and -light.png.
- * They show the app's new look, which is not released yet; replace them with captures of the
- * real app once it has that look.
+ * The home page's pictures: screenshots of Kanchi at 2x in
+ * src/assets/shots/<name>-dark.png and -light.png, taken by `pnpm capture:kanchi`
+ * (scripts/capture-kanchi-screenshots.mjs).
  */
 const FILES = import.meta.glob<{ default: ImageMetadata }>(
-  "../assets/prototype/*.png",
+  "../assets/shots/*.png",
   { eager: true },
 );
 const WIDTHS = [480, 800, 1120, 1600, 2240];
@@ -24,9 +23,11 @@ export interface ShotSources {
 }
 
 function file(name: string, theme: "dark" | "light"): ImageMetadata {
-  const image = FILES[`../assets/prototype/${name}-${theme}.png`]?.default;
+  const image = FILES[`../assets/shots/${name}-${theme}.png`]?.default;
   if (!image)
-    throw new Error(`No picture ${name}-${theme}.png in src/assets/prototype`);
+    throw new Error(
+      `No picture ${name}-${theme}.png in src/assets/shots (pnpm capture:kanchi takes them)`,
+    );
   return image;
 }
 

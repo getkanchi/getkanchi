@@ -111,7 +111,7 @@ Or on any queue that needs attention:
 max(kanchi_queues_needing_attention) > 0
 ```
 
-[Queues and stuck tasks](/docs/queues-and-stuck-tasks/) tells you what these mean.
+[Queues](/docs/queues/) tells you what these mean.
 
 ## Issues
 

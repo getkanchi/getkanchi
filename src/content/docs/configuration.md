@@ -113,7 +113,7 @@ openssl rand -hex 32
 
 ## Queues and stuck tasks
 
-[Queues and stuck tasks](/docs/queues-and-stuck-tasks/) tells you how to use these settings.
+[Queues](/docs/queues/) tells you how to use these settings.
 
 | Variable | Default | Effect |
 | --- | --- | --- |

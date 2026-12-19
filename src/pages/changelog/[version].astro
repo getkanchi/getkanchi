@@ -1,0 +1,86 @@
+---
+import { render } from "astro:content";
+import Changelog from "../../layouts/Changelog.astro";
+import {
+  allReleases,
+  type Release,
+  releaseDate,
+  releaseHref,
+  releaseSlug,
+} from "../../lib/changelog";
+import { releaseUrl } from "../../lib/links";
+
+export async function getStaticPaths() {
+  const releases = await allReleases();
+  return releases.map((release, i) => ({
+    params: { version: releaseSlug(release) },
+    // The list is newest first: the one after is older.
+    props: { release, newer: releases[i - 1], older: releases[i + 1] },
+  }));
+}
+
+interface Props {
+  release: Release;
+  newer?: Release;
+  older?: Release;
+}
+const { release, newer, older } = Astro.props;
+const { Content } = await render(release);
+const { version, title, description, tags } = release.data;
+---
+
+<Changelog
+  title={`${version ? `Kanchi ${version}: ` : ""}${title} · Changelog`}
+  description={description ?? title}
+  type="article"
+>
+  <div class="entry">
+    <p class="entry-meta">
+      <a href="/changelog/" class="mb-3 max-lg:hidden">← Changelog</a>
+      {version && <span class="version-chip">{version}</span>}
+      <time datetime={release.data.date}>{releaseDate(release)}</time>
+      {version && <a href={releaseUrl(version)}>GitHub release</a>}
+    </p>
+    <div class="min-w-0">
+      <p class="mb-4 flex gap-2 text-[13px] text-subtle lg:hidden">
+        <a href="/changelog/" class="transition-colors hover:text-fg">Changelog</a>
+        <span aria-hidden="true">/</span>{version}
+      </p>
+      <div class="entry-notes">
+        <article class="prose">
+          {
+            tags && (
+              <p class="tags">
+                {tags.map((tag) => (
+                  <span>{tag}</span>
+                ))}
+              </p>
+            )
+          }
+          <h1>{title}</h1>
+          <Content />
+        </article>
+      </div>
+      <nav aria-label="Older and newer release" class="mt-6 grid gap-3 sm:grid-cols-2">
+        {
+          older ? (
+            <a href={releaseHref(older)} class="pager-link">
+              <span>Older · {older.data.version}</span>
+              {older.data.title}
+            </a>
+          ) : (
+            <span class="max-sm:hidden" />
+          )
+        }
+        {
+          newer && (
+            <a href={releaseHref(newer)} class="pager-link sm:text-right">
+              <span>Newer · {newer.data.version}</span>
+              {newer.data.title}
+            </a>
+          )
+        }
+      </nav>
+    </div>
+  </div>
+</Changelog>

@@ -1,0 +1,179 @@
+---
+/**
+ * Search over the documentation. `pnpm build` runs Pagefind on dist/ after Astro, which writes the
+ * index to dist/pagefind/; this asks it, and shows the hits in place of the navigation.
+ * Only the documentation's text is indexed (the article marked data-pagefind-body).
+ */
+---
+
+<search class="docs-search">
+  <label for="docs-q" class="sr-only">Search the documentation</label>
+  <div class="docs-search-box">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+      ><circle cx="7" cy="7" r="4.75"></circle><path d="m10.5 10.5 3 3"></path></svg
+    >
+    <input id="docs-q" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" />
+    <kbd aria-hidden="true">/</kbd>
+  </div>
+  <div id="docs-hits" hidden aria-live="polite"></div>
+</search>
+
+<style is:global>
+  /* The app's search field: a fill, an icon, the key that focuses it. */
+  .docs-search {
+    margin-bottom: 1.25rem;
+  }
+  .docs-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: var(--control-md);
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-lg);
+    background: var(--bg-fill);
+    color: var(--fg-subtle);
+    transition: box-shadow var(--duration-fast);
+  }
+  .docs-search-box:focus-within {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .docs-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: none;
+    font-size: var(--text-lg);
+    color: var(--fg-default);
+    outline: none;
+  }
+  .docs-search input::placeholder {
+    color: var(--fg-subtle);
+    opacity: 1;
+  }
+  .docs-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .docs-search kbd {
+    min-width: 1.125rem;
+    padding: 0 0.25rem;
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+    font: var(--weight-medium) var(--text-xs) / 16px var(--font-sans);
+    text-align: center;
+    color: var(--fg-subtle);
+  }
+  .docs-search input:focus + kbd,
+  .docs-search input:not(:placeholder-shown) + kbd {
+    display: none;
+  }
+  #docs-hits {
+    margin-top: 0.75rem;
+  }
+  #docs-hits a {
+    display: block;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-lg);
+    transition: background-color var(--duration-fast);
+  }
+  #docs-hits a:hover,
+  #docs-hits a:focus-visible {
+    background: var(--bg-hover);
+  }
+  #docs-hits strong {
+    display: block;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    line-height: 1.35;
+    color: var(--fg-default);
+  }
+  #docs-hits span {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: var(--text-md);
+    line-height: 1.45;
+    color: var(--fg-muted);
+  }
+  #docs-hits mark {
+    border-radius: var(--radius-xs);
+    background: var(--bg-highlight);
+    color: var(--fg-default);
+  }
+  #docs-hits p {
+    padding-inline: 0.625rem;
+    font-size: var(--text-lg);
+    color: var(--fg-muted);
+  }
+</style>
+
+<script is:inline>
+  {
+    const input = document.getElementById("docs-q");
+    const hits = document.getElementById("docs-hits");
+    let pagefind;
+    const load = async () => {
+      if (!pagefind) {
+        pagefind = await import("/pagefind/pagefind.js");
+        await pagefind.options({ excerptLength: 16 });
+        pagefind.init();
+      }
+      return pagefind;
+    };
+    const show = (searching) => {
+      hits.hidden = !searching;
+      // The navigation comes after this script in the page, so it is looked up when needed.
+      const groups = document.getElementById("docs-groups");
+      if (groups) groups.hidden = searching;
+    };
+    const note = (text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      hits.replaceChildren(p);
+    };
+    input.addEventListener("focus", () => load().catch(() => {}), { once: true });
+    input.addEventListener("input", async () => {
+      const query = input.value.trim();
+      if (!query) return show(false);
+      show(true);
+      let api;
+      try {
+        api = await load();
+      } catch {
+        return note("Search works on the built site (pnpm build, then pnpm preview).");
+      }
+      const search = await api.debouncedSearch(query, {}, 150);
+      if (search === null || input.value.trim() !== query) return;
+      const pages = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+      if (pages.length === 0) return note("No page matches.");
+      hits.replaceChildren(
+        ...pages.map((page) => {
+          const a = document.createElement("a");
+          a.href = page.url;
+          const title = document.createElement("strong");
+          title.textContent = page.meta?.title ?? page.url;
+          const excerpt = document.createElement("span");
+          excerpt.innerHTML = page.excerpt; // Pagefind's excerpt of our own pages, with <mark> around the match.
+          a.append(title, excerpt);
+          return a;
+        }),
+      );
+    });
+    // "/" goes to the search box, as on GitHub and in less.
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      event.preventDefault();
+      input.focus();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        input.value = "";
+        show(false);
+      } else if (event.key === "Enter") {
+        hits.querySelector("a")?.click();
+      }
+    });
+  }
+</script>

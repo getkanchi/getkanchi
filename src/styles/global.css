@@ -1,0 +1,557 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+@import "./tokens.css";
+
+/*
+ * The site in the app's new look. Every colour, corner, height and duration comes from
+ * tokens.css; this file only arranges them. Pages sit on the app's sunken background, and what
+ * people read or use sits on its surfaces, the way the app's panel sits beside its sidebar.
+ */
+
+/* Reading text on a surface: the app's text colour, a little softer for long passages. */
+:root {
+  --fg-prose: color-mix(in oklab, var(--fg-default) 88%, var(--fg-muted));
+  --wrap: 76rem;
+  --gutter: clamp(1rem, 4vw, 2rem);
+}
+
+@theme inline {
+  --color-sunken: var(--bg-sunken);
+  --color-surface: var(--bg-surface);
+  --color-raised: var(--bg-raised);
+  --color-fill: var(--bg-fill);
+  --color-fg: var(--fg-default);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-line: var(--border-default);
+  --color-line-subtle: var(--border-subtle);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+@layer base {
+  html {
+    background: var(--bg-sunken);
+    color: var(--fg-default);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    scroll-padding-top: 1.5rem;
+  }
+  body {
+    min-height: 100svh;
+    background: var(--bg-sunken);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--bg-highlight);
+    color: var(--fg-default);
+  }
+  :focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus-color);
+    outline-offset: var(--focus-offset);
+    border-radius: var(--radius-sm);
+  }
+  /* Figures line up only where numbers stack: Inter's tabular figures also widen the hyphen. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: var(--wrap);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@utility mono {
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-mono);
+  font-variant-ligatures: none;
+}
+
+/* Headings: Inter at the app's strong weight; tracking tightens as the size grows. */
+@utility title-1 {
+  font-size: clamp(2.25rem, 1.2rem + 4.2vw, 4rem);
+  line-height: 1.04;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.032em;
+  color: var(--fg-default);
+  text-wrap: balance;
+}
+@utility title-2 {
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem);
+  line-height: 1.15;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.022em;
+  color: var(--fg-default);
+  text-wrap: balance;
+}
+@utility title-3 {
+  font-size: var(--text-xl);
+  line-height: 1.35;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-heading);
+  color: var(--fg-default);
+}
+
+/* Buttons: the app's, one size up on a page. The solid one is the single main action. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--control-lg);
+  padding-inline: 0.875rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-fill);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  color: var(--fg-default);
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-fast),
+    opacity var(--duration-fast),
+    transform var(--duration-fast);
+  &:hover {
+    background: var(--bg-fill-hover);
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+}
+@utility btn-solid {
+  background: var(--bg-solid);
+  color: var(--fg-on-solid);
+  &:hover {
+    background: var(--bg-solid);
+    opacity: 0.88;
+  }
+}
+@utility btn-lg {
+  height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: var(--radius-xl);
+}
+
+/* A link that is the next thing to do: text, an arrow that moves on hover. */
+@utility action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  color: var(--fg-default);
+  & svg {
+    transition: translate var(--duration-base) var(--ease-out);
+  }
+  &:hover svg {
+    translate: 3px 0;
+  }
+}
+
+/* The app's panel: a surface with a ring, 12px corners. */
+@utility panel {
+  background: var(--bg-surface);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-raised);
+}
+
+/*
+ * Motion. Pages change with a cross-document view transition: the header and the docs' sidebar
+ * stay where they are, the rest fades. With reduced motion, pages change at once.
+ */
+@view-transition {
+  navigation: auto;
+}
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-group(*) {
+  animation-duration: var(--duration-slow);
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(root) {
+  animation: var(--duration-base) var(--ease-out) both vt-out;
+}
+::view-transition-new(root) {
+  animation: var(--duration-slow) var(--ease-out) both vt-in;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/*
+ * Scroll-driven entrances: a section rises into place as it enters, once per pass, tied to the
+ * scroll position (so it never moves while the reader holds still). Browsers without
+ * scroll-driven animations, and readers who ask for less motion, get the settled page.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    .rise-late {
+      animation-range: entry 12% cover 36%;
+    }
+    /* A picture drifts a little slower than the page: it sits deeper than the text beside it. */
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes drift {
+  from {
+    translate: 0 18px;
+  }
+  to {
+    translate: 0 -18px;
+  }
+}
+
+/*
+ * The documentation's and the changelog's text: Inter at 15px on a 42rem measure, links in the
+ * accent, code on the app's sunken surface, tables in a ringed box like the app's lists.
+ */
+.prose {
+  max-width: 42rem;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--fg-prose);
+}
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.125rem);
+  line-height: 1.15;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.022em;
+  color: var(--fg-default);
+  margin-bottom: 0.875rem;
+  text-wrap: balance;
+}
+.prose h2 {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-heading);
+  color: var(--fg-default);
+  margin-top: 2.75rem;
+  margin-bottom: 0.75rem;
+  scroll-margin-top: 1.5rem;
+  text-wrap: balance;
+}
+.prose h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
+  color: var(--fg-default);
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+  scroll-margin-top: 1.5rem;
+}
+.prose p,
+.prose ul,
+.prose ol,
+.prose pre,
+.prose table,
+.prose blockquote {
+  margin-block: 0.875rem;
+}
+.prose h1 + p {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+  margin-bottom: 2rem;
+}
+.prose h2 + h3 {
+  margin-top: 1.25rem;
+}
+.prose h3 + p {
+  margin-top: 0;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.375rem;
+}
+.prose li {
+  margin-block: 0.35rem;
+  padding-left: 0.125rem;
+}
+.prose ul {
+  list-style: none;
+}
+.prose ul > li {
+  position: relative;
+}
+.prose ul > li::before {
+  content: "";
+  position: absolute;
+  left: -0.95rem;
+  top: 0.72em;
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  background: var(--fg-subtle);
+  opacity: 0.7;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose ol > li::marker {
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-subtle);
+}
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--duration-fast);
+}
+.prose a:hover {
+  text-decoration-color: var(--accent);
+}
+.prose strong {
+  font-weight: var(--weight-strong);
+  color: var(--fg-default);
+}
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  letter-spacing: var(--tracking-mono);
+  font-variant-ligatures: none;
+}
+.prose :not(pre) > code {
+  padding: 0.12em 0.36em;
+  border-radius: var(--radius-sm);
+  background: var(--bg-fill);
+  color: var(--fg-default);
+  overflow-wrap: anywhere;
+}
+.prose a > code {
+  color: inherit;
+}
+/* Code: the app's arguments box. Sunken, ringed, with a copy button (src/scripts/copy.ts). */
+.prose pre {
+  position: relative;
+  overflow-x: auto;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-xl);
+  background: var(--bg-sunken);
+  box-shadow: var(--shadow-ring);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  tab-size: 2;
+  color: var(--fg-default);
+  scrollbar-width: thin;
+  scrollbar-color: var(--bg-track) transparent;
+}
+.prose pre code {
+  font-size: inherit;
+}
+.prose li > p,
+.prose li > pre {
+  margin-block: 0.5rem;
+}
+.prose .code {
+  position: relative;
+  margin-block: 0.875rem;
+}
+.prose .code > pre {
+  margin: 0;
+  padding-right: 2.75rem;
+}
+/* A table: a ringed box like the app's lists; it scrolls inside itself when it is wide. */
+.prose table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-ring);
+  font-size: var(--text-md);
+  line-height: 1.55;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bg-track) transparent;
+}
+.prose th {
+  height: var(--row-header);
+  padding: 0.375rem 0.875rem;
+  text-align: left;
+  vertical-align: middle;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--fg-subtle);
+  white-space: nowrap;
+}
+.prose td {
+  padding: 0.5625rem 0.875rem;
+  vertical-align: top;
+  border-top: 1px solid var(--border-subtle);
+  min-width: 9rem;
+}
+.prose td:first-child {
+  min-width: 0;
+}
+/* The last column is usually the sentence: wide enough to read as lines, not a stack of words. */
+.prose td:last-child {
+  min-width: 15rem;
+}
+.prose td > code,
+.prose th > code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.prose td:first-child > code {
+  background: none;
+  padding: 0;
+}
+/* A callout: a quiet box with an icon, for the rare thing a reader must not miss. */
+.prose blockquote {
+  position: relative;
+  padding: 0.75rem 1rem 0.75rem 2.625rem;
+  border-radius: var(--radius-xl);
+  background: var(--bg-fill);
+  color: var(--fg-default);
+}
+.prose blockquote::before {
+  content: "";
+  position: absolute;
+  left: 0.875rem;
+  top: 0.95rem;
+  width: 1rem;
+  height: 1rem;
+  background: var(--fg-muted);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Zm0 5.25a.75.75 0 0 0-.75.75v3.5a.75.75 0 0 0 1.5 0V7.5A.75.75 0 0 0 8 6.75ZM8 4.5a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.prose blockquote > :first-child {
+  margin-top: 0;
+}
+.prose blockquote > :last-child {
+  margin-bottom: 0;
+}
+.prose hr {
+  margin-block: 2.5rem;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.prose img {
+  border-radius: var(--radius-xl);
+}
+
+/* Previous and next: two quiet boxes under a page of the docs or a release. */
+.pager-link {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-ring);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  color: var(--fg-default);
+  transition: background-color var(--duration-fast);
+}
+.pager-link:hover {
+  background: var(--bg-hover);
+}
+.pager-link span {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--fg-subtle);
+}
+
+/* The copy button on code (docs and the home page's setup). */
+.copy {
+  position: absolute;
+  top: 0.4375rem;
+  right: 0.4375rem;
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-ring);
+  color: var(--fg-subtle);
+  opacity: 0;
+  transition:
+    opacity var(--duration-fast),
+    color var(--duration-fast),
+    background-color var(--duration-fast);
+}
+.copy:hover {
+  color: var(--fg-default);
+}
+.copy:focus-visible,
+:hover > .copy,
+.copy[data-done] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .copy {
+    opacity: 1;
+  }
+}
+.copy svg {
+  width: 14px;
+  height: 14px;
+}
+.copy .done {
+  display: none;
+}
+.copy[data-done] .done {
+  display: block;
+  color: var(--fg-default);
+}
+.copy[data-done] .idle {
+  display: none;
+}

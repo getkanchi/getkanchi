@@ -1,0 +1,28 @@
+---
+/**
+ * Kanchi's mark, a cube whose top face is an eye, in the page's text colour. `size` is its
+ * height; the box fits the outline, so it sits beside text without empty space around it.
+ */
+import { MARK, MARK_PATH } from "../lib/mark";
+
+interface Props {
+  size?: number;
+  title?: string;
+  class?: string;
+}
+const { size = 20, title, class: className } = Astro.props;
+const { x, y, width, height } = MARK.box;
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox={`${x} ${y} ${width} ${height}`}
+  width={Math.round(((size * width) / height) * 100) / 100}
+  height={size}
+  role={title ? "img" : undefined}
+  aria-label={title}
+  aria-hidden={title ? undefined : "true"}
+  class:list={["shrink-0", className]}
+>
+  <path fill="currentColor" fill-rule="evenodd" d={MARK_PATH}></path>
+</svg>

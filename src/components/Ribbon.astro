@@ -1,0 +1,104 @@
+---
+/**
+ * The hero's band: where a measurement usually is, and Kanchi's line inside it, running edge to
+ * edge as in the mark. Everyone gets the static drawing; src/scripts/ribbon.ts lays the moving
+ * one over it when WebGL2 is there and the reader has not asked for less motion.
+ */
+import { bandSvg, FIELD } from "../lib/band";
+
+const { band, edge, line, threads, sheen } = bandSvg();
+const box = `0 0 ${FIELD.width} ${FIELD.height}`;
+---
+
+<div class="ribbon" data-ribbon aria-hidden="true">
+  <svg viewBox={box} preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="ribbon-light" x1="0" x2="1" y1="0" y2="0">
+        {
+          sheen.map((s) => (
+            <stop
+              offset={`${s.offset}%`}
+              style={`stop-color:var(--fg-default);stop-opacity:calc(var(--ribbon-band) * ${(0.55 + 0.6 * s.light).toFixed(3)})`}
+            />
+          ))
+        }
+      </linearGradient>
+      <linearGradient id="ribbon-glint" x1="0" x2="1" y1="0" y2="0">
+        {
+          sheen.map((s) => (
+            <stop offset={`${s.offset}%`} style={`stop-color:#fff;stop-opacity:calc(var(--ribbon-glint) * ${s.glint})`} />
+          ))
+        }
+      </linearGradient>
+    </defs>
+    <path d={band} fill="url(#ribbon-light)"></path>
+    <path d={band} fill="url(#ribbon-glint)"></path>
+    <path d={edge} class="ribbon-edge" vector-effect="non-scaling-stroke"></path>
+    {threads.map((d) => <path d={d} class="ribbon-thread" vector-effect="non-scaling-stroke" />)}
+    <path d={line} class="ribbon-halo" vector-effect="non-scaling-stroke"></path>
+    <path d={line} class="ribbon-line" vector-effect="non-scaling-stroke"></path>
+  </svg>
+  <canvas></canvas>
+</div>
+
+<script>
+  import "../scripts/ribbon";
+</script>
+
+<style>
+  .ribbon {
+    --ribbon-band: 0.08;
+    --ribbon-glint: 0.07;
+    position: relative;
+    height: clamp(200px, 22.2vw, 400px);
+    pointer-events: none;
+  }
+  @media (prefers-color-scheme: light) {
+    .ribbon {
+      --ribbon-band: 0.07;
+      --ribbon-glint: 0.6;
+    }
+  }
+  .ribbon svg,
+  .ribbon canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: opacity 900ms var(--ease-out);
+  }
+  .ribbon canvas {
+    opacity: 0;
+  }
+  .ribbon[data-live] canvas {
+    opacity: 1;
+  }
+  .ribbon[data-live] svg {
+    opacity: 0;
+  }
+  .ribbon-edge {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1;
+    stroke-opacity: calc(var(--ribbon-glint) * 0.4);
+  }
+  .ribbon-thread {
+    fill: none;
+    stroke: var(--fg-default);
+    stroke-width: 1;
+    stroke-opacity: calc(var(--ribbon-band) * 1.1);
+  }
+  .ribbon-halo {
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 8;
+    stroke-opacity: 0.05;
+    stroke-linejoin: round;
+  }
+  .ribbon-line {
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+</style>

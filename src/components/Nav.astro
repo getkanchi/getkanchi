@@ -1,0 +1,93 @@
+---
+import { latestVersion } from "../lib/changelog";
+import { LINKS } from "../lib/links";
+import Mark from "./Mark.astro";
+
+interface Props {
+  class?: string;
+  /** Where the name leads: the top of the home page on it, the home page from elsewhere. */
+  home?: string;
+  /** As wide as the docs, whose sidebar starts at the page's edge. */
+  wide?: boolean;
+}
+const { class: className, home = "/", wide = false } = Astro.props;
+const path = Astro.url.pathname;
+const inDocs = path.startsWith("/docs");
+const inChangelog = path.startsWith("/changelog");
+const version = await latestVersion();
+---
+
+<header class:list={["site-header", className]}>
+  <div class:list={["flex h-14 items-center justify-between gap-4", wide ? "wide" : "wrap"]}>
+    <a href={home} class="brand">
+      <Mark size={20} />
+      Kanchi
+    </a>
+    <nav aria-label="Main" class="flex items-center gap-1">
+      <a href={LINKS.docs} aria-current={inDocs ? "page" : undefined} class="nav-link">Docs</a>
+      <a href={LINKS.changelog} aria-current={inChangelog ? "page" : undefined} class="nav-link">Changelog</a>
+      <a href={LINKS.repo} class="nav-link">GitHub</a>
+      <a href={`/changelog/${version}/`} class="nav-link nav-version num" aria-label={`Latest release: ${version}`}
+        ><span class="version">v{version}</span></a
+      >
+    </nav>
+  </div>
+</header>
+
+<style>
+  .wide {
+    max-width: 90rem;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  @media (min-width: 64rem) {
+    .wide {
+      padding-inline: 1.625rem 1.5rem;
+    }
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: -0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.9375rem;
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-title);
+    color: var(--fg-default);
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    height: var(--control-md);
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    color: var(--fg-muted);
+    transition:
+      color var(--duration-fast),
+      background-color var(--duration-fast);
+  }
+  .nav-link:hover {
+    color: var(--fg-default);
+    background: var(--bg-hover);
+  }
+  .nav-link[aria-current] {
+    color: var(--fg-default);
+    background: var(--bg-selected);
+  }
+  @media (max-width: 39.99rem) {
+    .nav-version {
+      display: none;
+    }
+  }
+  .version {
+    font-size: var(--text-sm);
+    color: var(--fg-subtle);
+  }
+  .nav-link:hover .version {
+    color: var(--fg-default);
+  }
+</style>

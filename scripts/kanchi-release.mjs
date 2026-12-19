@@ -22,7 +22,7 @@ if (args.help) {
 }
 
 if (!args.version) {
-  fail("Missing --version. Example: npm run release:kanchi -- --version 1.5.2");
+  fail("Missing --version. Example: pnpm release:kanchi --version 1.5.2");
 }
 
 const version = normalizeVersion(args.version);
@@ -118,7 +118,7 @@ printSummary({
 
 console.log("");
 console.log("Next local checks:");
-console.log("  npm run build");
+console.log("  pnpm build");
 console.log(`  git diff -- ${relative(repoRoot, changelogPath)}`);
 
 function parseArgs(argv) {
@@ -172,7 +172,7 @@ function printHelp() {
   console.log(`Create Kanchi release notes for getkanchi.
 
 Usage:
-  npm run release:kanchi -- --version 1.5.2
+  pnpm release:kanchi --version 1.5.2
 
 Options:
   --version <version>      Required release version, without or with v prefix.
@@ -270,7 +270,7 @@ Constraints:
 - Do not modify files. Return only JSON that matches the provided schema.
 - Use version ${version} and date ${date}.
 - Keep the public changelog concise, concrete, and user-facing.
-- Preserve the existing changelog shape: short title, one-sentence description, brief lead, section headings like "What's new" or "What's fixed", bold item labels, and a closing upgrade note.
+- Preserve the existing changelog shape: short title, one-sentence description, brief lead, section headings like "What's new" or "What's fixed", a short heading for each item, and a closing upgrade note. Write plain Markdown: no HTML or MDX components.
 - Do not invent features or behavior not supported by the diff.
 - If the release changes deployment ports, public paths, runtime requirements, or other operator-facing upgrade assumptions, include the "Breaking Change" tag and make the upgrade note explicit.
 - Prefer plain ASCII punctuation.
@@ -341,7 +341,7 @@ function renderChangelog(output) {
   const sections = output.sections
     .map((section) => {
       const items = section.items
-        .map((item) => `**${item.title}**\n${wrap(item.body)}`)
+        .map((item) => `### ${item.title}\n\n${wrap(item.body)}`)
         .join("\n\n");
 
       return `## ${section.heading}\n\n${items}`;
@@ -374,8 +374,8 @@ ${changeAnalysis}
 }
 
 function pickChangelogPath(date, version, force) {
-  const contentDir = join(repoRoot, "changelog/content");
-  const datePath = join(contentDir, `${date}.mdx`);
+  const contentDir = join(repoRoot, "src/content/changelog");
+  const datePath = join(contentDir, `${date}.md`);
 
   if (!existsSync(datePath) || force || hasVersion(datePath, version)) {
     if (existsSync(datePath) && !force && !hasVersion(datePath, version)) {
@@ -387,7 +387,7 @@ function pickChangelogPath(date, version, force) {
     return datePath;
   }
 
-  const versionedPath = join(contentDir, `${date}-${version}.mdx`);
+  const versionedPath = join(contentDir, `${date}-${version}.md`);
 
   if (existsSync(versionedPath) && !force) {
     fail(`${versionedPath} already exists. Pass --force to overwrite it.`);
@@ -402,9 +402,9 @@ function hasVersion(filePath, version) {
 }
 
 function readRecentChangelogs(count) {
-  const contentDir = join(repoRoot, "changelog/content");
+  const contentDir = join(repoRoot, "src/content/changelog");
   const files = readdirSync(contentDir)
-    .filter((file) => file.endsWith(".mdx"))
+    .filter((file) => file.endsWith(".md"))
     .map((file) => ({
       file,
       path: join(contentDir, file),

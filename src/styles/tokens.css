@@ -1,0 +1,174 @@
+/*
+ * Kanchi's design tokens: the values of the app's new look, copied from the `.k` (dark) and
+ * `.k.light` blocks of the design prototype. This file is the only place the site's colours, corners, heights, type and motion are set: change a neutral
+ * here and every page follows. Dark is the default, as in the app; light follows the system.
+ */
+:root {
+  color-scheme: dark;
+  /* Surfaces, lowest to highest. Dark mode: the higher, the lighter. Light mode: shadows do that job. */
+  --bg-sunken: #0a0a0b;
+  --bg-surface: #111112;
+  --bg-raised: #171718;
+  --bg-overlay: #1c1c1e;
+  /* Fills on a surface: a control at rest, hovered, pressed; a row hovered, a row selected; the empty part of a meter. */
+  --bg-fill: rgba(255, 255, 255, 0.065);
+  --bg-fill-hover: rgba(255, 255, 255, 0.1);
+  --bg-fill-active: rgba(255, 255, 255, 0.13);
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  --bg-selected: rgba(255, 255, 255, 0.075);
+  --bg-track: rgba(255, 255, 255, 0.09);
+  --bg-band: color-mix(in oklab, var(--fg-default) 8%, transparent);
+  /* The one solid button and the text on it. */
+  --bg-solid: #ededef;
+  --fg-on-solid: #0c0c0d;
+  /* Text, strongest to quietest. */
+  --fg-default: #ededef;
+  --fg-muted: #a3a3aa;
+  --fg-subtle: #93939b;
+  /* Lines: between areas, between rows, around a field you type in. */
+  --border-default: rgba(255, 255, 255, 0.085);
+  --border-subtle: rgba(255, 255, 255, 0.055);
+  --border-control: rgba(255, 255, 255, 0.16);
+  /* Chart bars. */
+  --mark: rgba(255, 255, 255, 0.2);
+  --mark-hover: rgba(255, 255, 255, 0.42);
+  /* Status. Colour only marks what is outside the usual, and never alone: an icon or a word says it too. */
+  --danger: #ff6166;
+  --success: #3ecf8e;
+  --accent: #5aa7ff;
+  --status-received: #a78bfa;
+  /* Each status tint is mixed from its base, so a family follows the theme. */
+  --mix-bg: 10%;
+  --mix-line: 22%;
+  --mix-mark: 42%;
+  --danger-bg: color-mix(in oklab, var(--danger) var(--mix-bg), transparent);
+  --danger-border: color-mix(
+    in oklab,
+    var(--danger) var(--mix-line),
+    transparent
+  );
+  --danger-mark: color-mix(
+    in oklab,
+    var(--danger) var(--mix-mark),
+    transparent
+  );
+  /* Focus ring. */
+  --focus-color: var(--accent);
+  --focus-offset: 1px;
+  /* Switch. */
+  --switch-off: rgba(255, 255, 255, 0.1);
+  --switch-on: rgba(255, 255, 255, 0.4);
+  --switch-knob: #f4f4f5;
+  --switch-knob-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  /* Edges and shadows: a card in a panel, a raised control, a menu or dialog. */
+  --shadow-ring: 0 0 0 1px var(--border-default);
+  --shadow-raised:
+    0 0 0 1px var(--border-default), 0 1px 1px rgba(0, 0, 0, 0.4);
+  --shadow-overlay:
+    0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 40px -8px rgba(0, 0, 0, 0.7),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+  /* Search matches. */
+  --bg-highlight: color-mix(
+    in oklab,
+    var(--accent) var(--mix-line),
+    transparent
+  );
+  /* Behind a dialog. */
+  --bg-backdrop: rgba(0, 0, 0, 0.45);
+  /* The pressed option in a segmented control. */
+  --segment-selected: #2a2a2d;
+  /* Corners grow with the thing, but slower. Nested corners: inner = outer minus the gap. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-full: 999px;
+  /* Heights. Controls: 24, 28, 32 (default), 36. Rows: 32 header, 40 row, 48 a row with two facts. */
+  --control-xs: 24px;
+  --control-sm: 28px;
+  --control-md: 32px;
+  --control-lg: 36px;
+  --row-header: 32px;
+  --row: 40px;
+  --row-lg: 48px;
+  /* Type. Three weights. */
+  --font-sans:
+    "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo,
+    monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 14px;
+  --text-xl: 17px;
+  --text-2xl: 21px;
+  --text-3xl: 24px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 550;
+  /* Tracking tightens as type grows; body text keeps the font's own spacing. */
+  --tracking-mono: -0.01em;
+  --tracking-title: -0.006em;
+  --tracking-heading: -0.014em;
+  --tracking-metric: -0.022em;
+  /* Motion: fast for hover and press, base for small moves, slow for panels, enter for data growing in. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --duration-enter: 500ms;
+  /* Layers, lowest to highest. */
+  --layer-float: 10;
+  --layer-sheet: 20;
+  --layer-overlay: 30;
+  --layer-toast: 40;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg-sunken: #f4f4f5;
+    --bg-surface: #fff;
+    --bg-raised: #fff;
+    --bg-overlay: #fff;
+    --bg-fill: rgba(15, 15, 20, 0.05);
+    --bg-fill-hover: rgba(15, 15, 20, 0.08);
+    --bg-fill-active: rgba(15, 15, 20, 0.11);
+    --bg-hover: rgba(15, 15, 20, 0.028);
+    --bg-selected: rgba(15, 15, 20, 0.055);
+    --bg-track: rgba(15, 15, 20, 0.08);
+    --bg-solid: #18181b;
+    --fg-on-solid: #fff;
+    --fg-default: #17171a;
+    --fg-muted: #57575f;
+    --fg-subtle: #676770;
+    --border-default: rgba(15, 15, 20, 0.09);
+    --border-subtle: rgba(15, 15, 20, 0.06);
+    --border-control: rgba(15, 15, 20, 0.14);
+    --mark: rgba(15, 15, 20, 0.17);
+    --mark-hover: rgba(15, 15, 20, 0.4);
+    --danger: #d5282f;
+    --success: #0f8a5a;
+    --accent: #0b6bdc;
+    --status-received: #6d48e5;
+    --mix-bg: 5%;
+    --mix-line: 20%;
+    --mix-mark: 34%;
+    --focus-color: var(--accent);
+    --switch-off: rgba(15, 15, 20, 0.13);
+    --switch-on: rgba(15, 15, 20, 0.62);
+    --switch-knob: #fff;
+    --switch-knob-shadow: 0 1px 2px rgba(15, 15, 20, 0.25);
+    --bg-backdrop: rgba(15, 15, 20, 0.18);
+    --segment-selected: var(--bg-raised);
+    --shadow-raised:
+      0 0 0 1px var(--border-default), 0 1px 2px rgba(15, 15, 20, 0.05);
+    --shadow-overlay:
+      0 0 0 1px rgba(15, 15, 20, 0.08),
+      0 16px 40px -10px rgba(15, 15, 20, 0.22),
+      0 4px 10px rgba(15, 15, 20, 0.06);
+  }
+}

@@ -1,0 +1,89 @@
+---
+import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
+import Base from "../layouts/Base.astro";
+import { LINKS } from "../lib/links";
+
+// The band with its line, as on Kanchi's charts, until the line leaves the top of the band: the one
+// thing the app colours red. The part inside stays grey.
+const inside =
+  "M0 66c40 0 52-9 92-9s52 10 92 10 52-10 92-10 52 8 92 8c30 0 44-6 66-6";
+const outside = "M434 59c22 0 34-12 48-30s26-25 46-25";
+---
+
+<Base title="Not found · Kanchi" description="This page does not exist." noindex>
+  <div class="flex min-h-svh flex-col">
+    <Nav />
+    <main class="wrap flex-1 pt-16 pb-28 sm:pt-24">
+      <figure class="lost" aria-hidden="true">
+        <svg viewBox="0 0 560 100" fill="none">
+          <rect x="0" y="44" width="560" height="40" rx="4" class="lost-band"></rect>
+          <path d={inside} class="lost-in"></path>
+          <path d={outside} class="lost-out"></path>
+          <circle cx="528" cy="4" r="3" class="lost-dot"></circle>
+        </svg>
+      </figure>
+      <p class="mt-8 flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
+        <span class="lost-word">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"
+            ><circle cx="8" cy="8" r="7" fill="currentColor"></circle><path
+              d="m5.5 5.5 5 5m0-5-5 5"
+              stroke="var(--bg-sunken)"
+              stroke-width="1.6"
+              stroke-linecap="round"></path></svg
+          >
+          404, not found
+        </span>
+        <span aria-hidden="true">·</span>
+        <span id="path" class="mono text-[13px] break-all">this address</span>
+      </p>
+      <h1 class="title-1 mt-4 max-w-[18ch]">This page is not here.</h1>
+      <p class="mt-6 max-w-[34rem] text-[17px] leading-[1.6] text-muted text-pretty">
+        The site was rebuilt in December 2026 and some addresses changed. The documentation and the changelog
+        are one click away.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href={LINKS.docs} class="btn btn-solid btn-lg">Read the docs</a>
+        <a href={LINKS.changelog} class="btn btn-lg">Changelog</a>
+      </div>
+    </main>
+    <Footer />
+  </div>
+</Base>
+
+<script is:inline>
+  // Name the address that was asked for.
+  document.getElementById("path").textContent = `GET ${location.pathname}`;
+</script>
+
+<style>
+  .lost {
+    max-width: 35rem;
+  }
+  .lost svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .lost-band {
+    fill: var(--bg-band);
+  }
+  .lost-in {
+    stroke: var(--fg-muted);
+    stroke-width: 1.5;
+  }
+  .lost-out {
+    stroke: var(--danger);
+    stroke-width: 1.5;
+  }
+  .lost-dot {
+    fill: var(--danger);
+  }
+  .lost-word {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: var(--weight-medium);
+    color: var(--danger);
+  }
+</style>

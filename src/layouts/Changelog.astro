@@ -1,0 +1,97 @@
+---
+import Footer from "../components/Footer.astro";
+import Nav from "../components/Nav.astro";
+import Base from "./Base.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  type?: "website" | "article";
+}
+const { title, description, type } = Astro.props;
+---
+
+<Base title={title} description={description} type={type}>
+  <Nav />
+  <main class="wrap pt-12 pb-24 lg:pt-16">
+    <slot />
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import "../scripts/copy";
+</script>
+
+<style is:global>
+  /* A release: version and date in a narrow column, the notes in the app's panel beside them. */
+  .entry {
+    display: grid;
+    gap: 1rem 3rem;
+  }
+  @media (min-width: 64rem) {
+    .entry {
+      grid-template-columns: 10rem minmax(0, 1fr);
+    }
+  }
+  .entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    align-items: center;
+    gap: 0.375rem 1rem;
+    font-size: var(--text-md);
+    line-height: 1.6;
+    color: var(--fg-subtle);
+  }
+  @media (min-width: 64rem) {
+    .entry-meta {
+      display: grid;
+      justify-items: start;
+      position: sticky;
+      top: 1.5rem;
+      padding-top: 1.75rem;
+    }
+  }
+  .entry-meta a {
+    transition: color var(--duration-fast);
+  }
+  .entry-meta a:hover {
+    color: var(--fg-default);
+  }
+  .version-chip {
+    display: inline-flex;
+    align-items: center;
+    height: var(--control-xs);
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-md);
+    background: var(--bg-fill);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-default);
+  }
+  .entry-notes {
+    min-width: 0;
+    padding: clamp(1.5rem, 1rem + 2vw, 2.75rem) clamp(1.25rem, 0.75rem + 2.5vw, 3rem) clamp(2rem, 1.5rem + 2vw, 3rem);
+    border-radius: var(--radius-2xl);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-raised);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 1rem;
+  }
+  .tags span {
+    display: inline-flex;
+    align-items: center;
+    height: var(--control-xs);
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-ring);
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+  }
+</style>

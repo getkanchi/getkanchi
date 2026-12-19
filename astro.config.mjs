@@ -13,6 +13,7 @@ const OLD_DOCS = {
   "/docs/getting-started/installation": "/docs/",
   "/docs/core": "/docs/",
   "/docs/core/architecture": "/docs/",
+  "/docs/core/search-filtering": "/docs/find-a-task/",
   "/docs/core/task-progress": "/docs/report-progress/",
   "/docs/core/orphan-detection": "/docs/workers-and-orphans/",
   "/docs/core/worker-health": "/docs/workers-and-orphans/",

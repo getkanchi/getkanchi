@@ -5,7 +5,7 @@ group: Run
 order: 9
 ---
 
-Kanchi gives Prometheus metrics about tasks, workers, queues, stuck tasks, issues, its own ingest and its WebSocket. This page lists each metric and its limits.
+Kanchi gives Prometheus metrics about tasks, workers, queues, its own ingest and its WebSocket. This page lists each metric and its limits.
 
 ## The endpoint
 
@@ -82,7 +82,7 @@ One hour after a worker went offline, Kanchi removes its series.
 
 [Ingest and health](/docs/ingest/) tells you what these mean, and which alerts to set instead of a readiness probe.
 
-## Queues and stuck tasks
+## Queues
 
 | Metric | Type | Labels | Value |
 | --- | --- | --- | --- |
@@ -93,11 +93,8 @@ One hour after a worker went offline, Kanchi removes its series.
 | `kanchi_queue_series_dropped` | Gauge | | Known queues without series, because of `KANCHI_QUEUE_METRICS_MAX_SERIES` |
 | `kanchi_queue_depth_available` | Gauge | | `1` while this process reads queue depth from the broker |
 | `kanchi_queues_needing_attention` | Gauge | | Queues that need attention now: messages wait and no worker consumes them, the backlog grows, a message waited more than 5 minutes, or the broker has no queue of that name. The same verdict as the **Queues** page. |
-| `kanchi_stuck_tasks` | Gauge | `reason` | Tasks that are stuck now |
-| `kanchi_stuck_tasks_detected_total` | Counter | `reason` | Tasks that became stuck |
-| `kanchi_stuck_detection_paused` | Gauge | | `1` while stuck-task detection pauses |
 
-`reason` is `running_too_long`, `received_not_started` or `sent_not_received`. No stuck-task metric has a task label. At most 100 queues get series (`KANCHI_QUEUE_METRICS_MAX_SERIES`). Kanchi gives no series for an unknown value, so a missing series means "not known", not 0.
+At most 100 queues get series (`KANCHI_QUEUE_METRICS_MAX_SERIES`). Kanchi gives no series for an unknown value, so a missing series means "not known", not 0.
 
 For example, alert on a queue without consumers:
 
@@ -113,16 +110,6 @@ max(kanchi_queues_needing_attention) > 0
 
 [Queues](/docs/queues/) tells you what these mean.
 
-## Issues
-
-| Metric | Type | Labels | Value |
-| --- | --- | --- | --- |
-| `kanchi_issues` | Gauge | `state`, `kind` | Issues stored. Kanchi counts them in the database at each scrape. |
-| `kanchi_issues_new_total` | Counter | `kind` | Issues that a failure made as it arrived |
-| `kanchi_issue_regressions_total` | Counter | `kind` | Resolved issues that failed again |
-
-`state` is `open`, `resolved` or `ignored`. `kind` is `failure` or `orphaned`. No label names an issue. The grouping of old failures after an upgrade does not count in `kanchi_issues_new_total`.
-
 ## WebSocket
 
 | Metric | Type | Labels | Value |
@@ -130,7 +117,7 @@ max(kanchi_queues_needing_attention) > 0
 | `kanchi_ws_clients` | Gauge | `protocol` | Connected clients |
 | `kanchi_ws_messages_sent_total` | Counter | `protocol` | Messages sent. A protocol 2 frame holds many. |
 | `kanchi_ws_frames_sent_total` | Counter | `protocol` | Frames sent |
-| `kanchi_ws_messages_coalesced_total` | Counter | | Messages replaced by a newer message about the same task, worker or action, because a client fell behind |
+| `kanchi_ws_messages_coalesced_total` | Counter | | Messages replaced by a newer message about the same task, worker, action or workflow run, because a client fell behind |
 | `kanchi_ws_overflows_total` | Counter | `scope` | Times Kanchi dropped queued messages and told the clients to load again. `scope` is `client` or `server`. |
 | `kanchi_ws_slow_clients_closed_total` | Counter | | Clients closed because a send took longer than `WS_SEND_TIMEOUT_SECONDS` |
 
@@ -138,7 +125,7 @@ The client library also exports the default metrics of the Python process, such 
 
 ## Limits
 
-- Kanchi keeps the metrics in memory. They start at zero when Kanchi restarts. `kanchi_issues` is the exception: it comes from the database.
-- Only the process that reads events has task, worker, ingest, queue and stuck-task values. With a standby process, scrape both, and use `kanchi_ingest_leader` to find the one that reads. Each process reports `kanchi_issues`, so do not add it up over processes.
+- Kanchi keeps the metrics in memory. They start at zero when Kanchi restarts.
+- Only the process that reads events has task, worker, ingest and queue values. With a standby process, scrape both, and use `kanchi_ingest_leader` to find the one that reads.
 - Each task name and each worker host name in `kanchi_task_events_total` and the worker metrics makes new series. Workers with random host names, such as pods, make many series until Kanchi removes them one hour after they go offline.
 - Kanchi counts only the events that it receives. Events from the time when Kanchi was stopped are missing.

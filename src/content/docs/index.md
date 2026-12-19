@@ -1,11 +1,11 @@
 ---
 title: Start
-description: Run Kanchi with Docker Compose, turn on Celery events, and see your first task and your first issue.
+description: Run Kanchi with Docker Compose, turn on Celery events, and see your first task.
 group: Use
 order: 1
 ---
 
-Kanchi is a monitor for Celery. It reads the events that your workers send to the broker, keeps them in a database, and groups failures by their cause. This page takes you from nothing to a running Kanchi that shows your first task.
+Kanchi is a monitor for Celery. It reads the events that your workers send to the broker, keeps them in a database, and shows each task, worker and queue. This page takes you from nothing to a running Kanchi that shows your first task.
 
 ## What you need
 
@@ -37,7 +37,7 @@ Then set this in the Celery configuration of each app that sends tasks:
 task_send_sent_event = True
 ```
 
-With this setting, the app sends a `task-sent` event for each task. Kanchi learns the queue of a task from this event. Without it, Kanchi shows no task as PENDING, cannot find tasks that no worker received, and often cannot tell where a rerun goes.
+With this setting, the app sends a `task-sent` event for each task. Kanchi learns the queue of a task from this event. Without it, Kanchi shows no task as Pending, cannot find tasks that no worker received, and often cannot tell where a rerun goes.
 
 To turn on events for workers that run now, use this command. The setting stays until the worker restarts.
 
@@ -61,7 +61,7 @@ celery -A proj control enable_events
    ```yaml
    services:
      kanchi:
-       image: getkanchi/kanchi:3.0.0
+       image: getkanchi/kanchi:2.2.0
        ports:
          - "127.0.0.1:8765:8765"
        environment:
@@ -93,14 +93,14 @@ What the file does:
 
 - Kanchi serves the UI, the API and the WebSocket on port 8765. The file publishes this port on `127.0.0.1` only, so other computers cannot connect.
 - Kanchi keeps its data in a SQLite file in the volume `kanchi-data`. The data stays when you remove the container.
-- `ALLOWED_HOSTS` makes Kanchi answer only requests for these host names. Without it, Kanchi answers IP addresses, `localhost` and the names it is configured with, and refuses other names with `400`. Add the name people use when you put Kanchi behind a proxy.
+- `ALLOWED_HOSTS` makes Kanchi answer only requests for these host names. It refuses other names with `400`. Without `ALLOWED_HOSTS`, Kanchi answers every host name. Add the name people use when you put Kanchi behind a proxy.
 - The health check uses Python, because the image has no `curl`.
 
 Inside the container, `localhost` is the container itself. If the broker runs on the same computer as Docker, use the name `host.docker.internal`. The `extra_hosts` line makes this name work on Linux. The broker must accept connections from the Docker network. A Redis server that listens only on `127.0.0.1` does not.
 
 Use the same RabbitMQ virtual host or the same Redis database number as your workers. Kanchi does not see events on a different one.
 
-The Kanchi repository also has a `docker-compose.yaml`. It builds the image from the source code and lists every common setting.
+The Kanchi repository also has a `docker-compose.yaml`. It builds the image from the source code and lists every common setting. It publishes the port on every network interface of the computer, so other computers can connect. Turn on sign-in before you use it on a shared network.
 
 ## 3. Start Kanchi
 
@@ -129,7 +129,7 @@ After about 30 seconds, `docker compose ps` shows the container as `healthy`.
 
 Open `http://localhost:8765/ui`.
 
-The first page is **Issues**. Before Kanchi records a task, the page shows **Waiting for the first Celery task** with three checks:
+The first page is the **Dashboard**. Before Kanchi records a task, the page shows **Waiting for the first Celery task** with three checks:
 
 - **Kanchi reaches the broker**
 - **Events are arriving**
@@ -137,7 +137,7 @@ The first page is **Issues**. Before Kanchi records a task, the page shows **Wai
 
 Kanchi knows a worker after its first heartbeat. A Celery worker sends a heartbeat every 2 seconds. When a check stays open, the page tells you what to do.
 
-The status at the bottom of the sidebar shows **Live** when the browser receives live updates and Kanchi reads events from the broker. It shows **No events yet** when everything is connected but no event has arrived.
+The bottom of the sidebar shows a connection line only when something needs a look. **No events yet** means that everything is connected but no event has arrived since Kanchi started. **Broker unreachable**, **Not consuming events** and **Live updates down** mean that new events do not reach the page. Click the line to see the details. **Settings** shows the same details under **Connection** at any time.
 
 If Kanchi runs on a server, connect through SSH. Then open the same address on your computer.
 
@@ -153,9 +153,9 @@ Send a task from your app. For example:
 celery -A proj call proj.tasks.add --args='[2, 2]'
 ```
 
-Click **Executions** in the sidebar. The table is in live mode, and the new task appears at the top. Its state changes from RECEIVED to RUNNING, then to SUCCESS or FAILED. Click the row to see its arguments and result. Click **Open** to open the task page.
+Click **Tasks** in the sidebar. The list follows new events, and the new task appears at the top. Its state changes from **Received** to **Running**, then to **Success** or **Failed**. Click the row to see its arguments and, when it returned a value, its result. To open the task page, click the task's name, or go to `/ui/tasks/<task ID>`.
 
-When a task fails, Kanchi also adds the failure to an issue on the **Issues** page. [Issues](/docs/issues/) tells you more.
+The **Dashboard** then counts the failed tasks, the run time and the processed tasks, and lists the tasks that fail.
 
 ## If you see no tasks
 
@@ -174,6 +174,6 @@ Read [Access](/docs/access/) before you publish the port on another address.
 
 ## Next
 
-- [Issues](/docs/issues/) shows how Kanchi groups failures and what to do with them.
-- [Find a task](/docs/find-a-task/) shows the Executions table, the search and the task page.
+- [Find a task](/docs/find-a-task/) shows the task list, the search and the task page.
+- [Fix a failed task](/docs/fix-a-failed-task/) shows how to rerun and resolve tasks.
 - [Configuration](/docs/configuration/) lists every setting.

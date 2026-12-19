@@ -21,3 +21,6 @@ dist
 
 # local website screenshot workbench
 .capture-workbench/
+
+# Python bytecode of the capture's demo workers (scripts/kanchi-demo)
+__pycache__/

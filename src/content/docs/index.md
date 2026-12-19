@@ -61,7 +61,7 @@ celery -A proj control enable_events
    ```yaml
    services:
      kanchi:
-       image: getkanchi/kanchi:2.2.0
+       image: getkanchi/kanchi:3.0.0
        ports:
          - "127.0.0.1:8765:8765"
        environment:

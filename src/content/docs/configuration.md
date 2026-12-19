@@ -177,7 +177,7 @@ These variables apply when you build the Docker image from the source code.
 | `NUXT_APP_BASE_URL` | The Dockerfile sets `/ui/` | The path of the UI files. Do not change it. The backend serves the UI at `/ui`. |
 
 ```
-docker build --build-arg NUXT_PUBLIC_KANCHI_VERSION=v2.2.0 -t kanchi .
+docker build --build-arg NUXT_PUBLIC_KANCHI_VERSION=v3.0.0 -t kanchi .
 ```
 
 ## The progress SDK

@@ -22,7 +22,7 @@ pnpm og           # redraws public/og.png and public/apple-touch-icon.png
 | What                                         | File                                                                            |
 | -------------------------------------------- | ------------------------------------------------------------------------------- |
 | The home page                                | `src/pages/index.astro`                                                         |
-| Its words and where each section leads       | `src/lib/content.ts` (each claim is what Kanchi 2.2 does)                       |
+| Its words and where each section leads       | `src/lib/content.ts` (each claim is what Kanchi 3.0 does)                       |
 | Links                                        | `src/lib/links.ts`                                                              |
 | Site name, address, description              | `src/lib/site.ts`                                                               |
 | Colours, type sizes, radii, shadows (tokens) | `src/styles/tokens.css`, copied from the app prototype's `.k` and `.k.light`    |
@@ -96,7 +96,7 @@ utilities in `global.css`. Inter and JetBrains Mono (SIL Open Font License) are 
 
 ## The documentation
 
-The pages describe Kanchi 2.2.0, with the app's own labels. Features that exist only on the app's
+The pages describe Kanchi 3.0.0, with the app's own labels. Features that exist only on the app's
 `overhaul` branch are not described until a release has them.
 
 Each file in `src/content/docs/` is one page. Its front matter gives the `title`, a one-sentence

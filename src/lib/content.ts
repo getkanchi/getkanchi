@@ -1,5 +1,5 @@
 /**
- * The home page's words. Each claim is something Kanchi 2.2 does; README.md lists the file in the
+ * The home page's words. Each claim is something Kanchi 3.0 does; README.md lists the file in the
  * Kanchi repository that backs each one. Names match the app's own: task, worker, rerun,
  * orphaned, workflow, resolved. Every section ends in something the reader can do next.
  */

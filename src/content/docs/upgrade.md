@@ -1,16 +1,16 @@
 ---
 title: Upgrade
-description: "Upgrade Kanchi from 2.1 to 2.2: what to do before, during and after, for SQLite, PostgreSQL and MySQL, and each change that a 2.1 user will notice."
+description: "Upgrade Kanchi from 2.1 to 3.0: what to do before, during and after, for SQLite, PostgreSQL and MySQL, and each change that a 2.1 user will notice."
 group: Run
 order: 11
 ---
 
-Kanchi 2.2 has a new look: each screen is drawn again, and the navigation is a sidebar. It also changes how events are stored, what the health endpoint reports, some rules for sign-in, and the database schema. This page tells you what to do before, during and after the upgrade from 2.1, and lists each change that you will notice. Read the list before you upgrade.
+Kanchi 3.0 has a new look: each screen is drawn again, and the navigation is a sidebar. It also changes how events are stored, what the health endpoint reports, some rules for sign-in, and the database schema. This page tells you what to do before, during and after the upgrade from 2.1, and lists each change that you will notice. Read the list before you upgrade.
 
 ## Before you upgrade
 
 1. Read [the changes in behaviour](#changes-in-behaviour) below. Find the ones that apply to you.
-2. Make a backup of the database. Kanchi 2.1 does not know the migrations of 2.2. To go back to 2.1, you must restore the backup.
+2. Make a backup of the database. Kanchi 2.1 does not know the migrations of 3.0. To go back to 2.1, you must restore the backup.
 3. Do the steps for your database below.
 4. Check these settings:
    - `ALLOWED_EMAIL_PATTERNS`: with Google or GitHub sign-in, set it. An empty list still lets every Google or GitHub account with a verified e-mail address sign in. Kanchi now writes a warning at start while it is empty.
@@ -43,7 +43,7 @@ The migration `2f2c708b40e6` gives five columns a time zone: `task_events.timest
 
 During the change, PostgreSQL locks each table for reads and writes. Rows from versions older than 2.0, and times in the hour that daylight saving time repeats, can move by the offset or by one hour.
 
-From 2.2, Kanchi sets the time zone of each of its sessions to UTC. The zone of the server no longer changes what Kanchi stores.
+From 3.0, Kanchi sets the time zone of each of its sessions to UTC. The zone of the server no longer changes what Kanchi stores.
 
 ### MySQL
 
@@ -62,7 +62,7 @@ While MySQL copies a table, it blocks writes to that table, not reads. Kanchi ru
 
 Rows that the old collation merged stay as they are. For example, the events of `SendEmail` and `sendemail` keep their own names and now count apart.
 
-From 2.2, Kanchi sets the time zone of each of its sessions to UTC.
+From 3.0, Kanchi sets the time zone of each of its sessions to UTC.
 
 ## Upgrade with Docker Compose
 
@@ -78,7 +78,7 @@ From 2.2, Kanchi sets the time zone of each of its sessions to UTC.
    docker compose run --rm kanchi cp /data/kanchi.db /data/kanchi-backup.db
    ```
 
-3. Change the image tag in `compose.yaml` to `getkanchi/kanchi:2.2.0`.
+3. Change the image tag in `compose.yaml` to `getkanchi/kanchi:3.0.0`.
 4. Start Kanchi.
 
    ```
@@ -98,7 +98,7 @@ From 2.2, Kanchi sets the time zone of each of its sessions to UTC.
    Database migrations completed
    ```
 
-The images are on Docker Hub as `getkanchi/kanchi` and on GitHub as `ghcr.io/getkanchi/kanchi`. Each release has the tags `2.2.0`, `2.2`, `2` and `latest`. The images are for `linux/amd64` and `linux/arm64`.
+The images are on Docker Hub as `getkanchi/kanchi` and on GitHub as `ghcr.io/getkanchi/kanchi`. Each release has the tags `3.0.0`, `3.0`, `3` and `latest`. The images are for `linux/amd64` and `linux/arm64`.
 
 Each migration runs on each database. A migration that does not apply to the database, for example the MySQL migration on PostgreSQL, changes nothing.
 

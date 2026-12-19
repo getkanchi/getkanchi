@@ -101,7 +101,7 @@ If a migration fails, Kanchi does not start. The log shows the error.
 
 Migrations run under a lock: an advisory lock on PostgreSQL, a named lock (`GET_LOCK`) on MySQL, and a lock on the file `<database>.migration-lock` on SQLite. When two processes start at the same time, the second one waits for the first.
 
-[Upgrade](/docs/upgrade/) tells you what the migrations of 2.2 change, and how long they take on a large database.
+[Upgrade](/docs/upgrade/) tells you what the migrations of 3.0 change, and how long they take on a large database.
 
 ## One process ingests
 

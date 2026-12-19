@@ -38,7 +38,7 @@ The files contain placeholders in double braces. Replace each one before you app
 | Placeholder | File | Value |
 | --- | --- | --- |
 | `{{YOUR_K8S_NAMESPACE}}` | All | The namespace |
-| `{{KANCHI_VERSION}}` | `deploy.yml` | The image tag, for example `2.2.0`. Do not use `latest`. |
+| `{{KANCHI_VERSION}}` | `deploy.yml` | The image tag, for example `3.0.0`. Do not use `latest`. |
 | `{{YOUR_KANCHI_USER}}` | `deploy.yml` | The user name for basic sign-in |
 | `{{YOUR_KANCHI_HOST}}` | `deploy.yml`, `ingress.yml` | The DNS name of Kanchi |
 | `{{YOUR_POD_CIDR}}` | `deploy.yml` | The pod network of the cluster, for example `10.244.0.0/16` |

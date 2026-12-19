@@ -1,40 +1,34 @@
 ---
 title: Retention
-description: Set how long Kanchi keeps task history, issues and other data, preview a cleanup, run it, and schedule it.
+description: Set how long Kanchi keeps task history and other data, preview a cleanup, run it, and schedule it.
 group: Run
 order: 8
 ---
 
-Kanchi keeps all data until a cleanup deletes it. By default, no cleanup runs. This page shows what a cleanup deletes, how to preview it, and how to schedule it.
+Kanchi keeps all data until a cleanup removes it. By default, no cleanup runs. This page shows what a cleanup removes, how to preview it, and how to schedule it.
 
 ## Open the settings
 
 1. Click **Settings** in the sidebar.
-2. Go to **Data retention**.
+2. Go to **History**.
 
 ## Retention windows
 
-| Setting | Default | What it keeps |
+| Field | Default | What it keeps |
 | --- | --- | --- |
-| Successful task history | 14 days | Tasks whose latest state is SUCCESS |
-| Failed task history | 30 days | All other tasks: failed, retried, revoked, orphaned, and tasks that never finished. Also the activity log and issues. |
-| Operational logs | 30 days | Worker events and workflow runs |
+| Successful runs | 14 days | Tasks whose latest state is SUCCESS, with their events, progress and steps |
+| Failed runs | 30 days | All other tasks: failed, retried, revoked, orphaned, and tasks that never finished. Also the records of reruns and bulk resolves. |
+| Worker events and workflow runs | 30 days | Worker events, and each run of a workflow |
 
-Each value is from 1 to 3650 days. Click **Save retention settings** to keep your changes.
+Each value is from 1 to 3650 days. When you change a value, **Not saved yet.** shows with **Undo changes** and **Save**. Click **Save** to keep your changes.
 
-The window starts at the latest event of a task. For a task older than its window, the cleanup deletes:
+The window starts at the latest event of a task. For a task older than its window, the cleanup removes:
 
 - all events of the task
 - the latest state of the task
 - its progress updates and its steps
 
-The cleanup also deletes:
-
-- entries of the activity log when their original task and their rerun task are both gone
-- the record that a failure belongs to an issue, when the task of the failure is gone
-- issues without a stored failure whose last failure is older than the failed task history window. Ignored issues stay.
-
-An issue keeps its count of all failures, also of failures that the cleanup deleted. When a resolved issue fails again after the cleanup deleted it, the failure makes a new issue.
+The cleanup also removes the records of reruns and bulk resolves when their original task and their rerun task are both gone.
 
 ## Settings without a field
 
@@ -53,43 +47,45 @@ curl -X PUT http://localhost:8765/api/config/settings/data_retention.task_daily_
   -d '{"value": 90}'
 ```
 
-## What a cleanup does not delete
+## What a cleanup does not remove
 
-- workflows, Slack webhooks and webhook endpoints
+- workflows and Slack webhooks
 - environments
 - users
-- the names, descriptions and tags on the **Task types** page
-- issues that still have a stored failure, and ignored issues
+- the names, descriptions and tags of task types
 - the resolved marks, the retry links and the rerun links of tasks
 
 ## Preview and run a cleanup
 
-1. Save the retention settings. Kanchi does not preview unsaved changes.
-2. Click **Preview cleanup**. Kanchi counts the rows that a cleanup would delete, for each kind of data. It deletes nothing.
-3. Click **Run cleanup now**.
-4. Read the message, then click **Run cleanup**.
+1. Save your changes. With unsaved changes, **Clean up now** says "Save your changes first: a cleanup uses the saved windows."
+2. Next to **Clean up now**, click **Preview cleanup**. Kanchi counts the rows that a cleanup would remove and removes nothing. It shows "A cleanup now would remove N rows." and a table with **What**, **Older than** and **Rows** for each kind of data, or "Nothing is old enough to remove."
+3. Click **Remove N rows**. No dialog asks again.
 
-A cleanup deletes rows permanently. Only one cleanup runs at a time in a Kanchi process. A second request gets the message "Retention cleanup is already running".
+Removed rows cannot be brought back. A few more rows may have aged out since the count, so the cleanup can remove a few more than it counted. **Count again** counts once more.
+
+Only one cleanup runs at a time in a Kanchi process. A second request gets the message "Retention cleanup is already running".
 
 ## Schedule a cleanup
 
-1. Select **Automatic cleanup**.
-2. Select the **Schedule**: **Hourly**, **Daily**, **Weekly** or **Monthly**.
+1. Turn on **Clean up automatically**.
+2. In **When**, select how often: every **hour**, **day**, **week** or **month**.
 3. Set the time:
-   - Hourly: the **Minute**.
-   - Daily: the **Hour** and the **Minute**.
-   - Weekly: the **Weekday**, the **Hour** and the **Minute**.
-   - Monthly: the **Day of month**, the **Hour** and the **Minute**. A day after the end of a month runs on the last day of that month.
-4. Click **Save retention settings**.
+   - every hour: the minute
+   - every day: the hour and the minute
+   - every week: the weekday, the hour and the minute
+   - every month: the day, the hour and the minute. A day after the end of a month runs on the last day of that month.
+4. Click **Save**.
 
-The times are UTC. Kanchi checks the schedule every 60 seconds. **Last automatic cleanup** shows the result of the last scheduled run.
+The times are UTC. When your browser is in another time zone, Kanchi also shows the time there. Kanchi checks the schedule every 60 seconds.
+
+The help text of **Clean up automatically** says what the last cleanup removed and when. When the last automatic cleanup failed, the top of the Settings page says "The last automatic cleanup failed", with the error and a **Preview a cleanup** button.
 
 ## Load during a cleanup
 
-A cleanup deletes rows in steps of 5,000 and commits each step. New events are written between the steps, so ingest continues during a large cleanup. A cleanup that deletes millions of rows still adds load to the database.
+A cleanup removes rows in steps of 5,000 and commits each step. New events are written between the steps, so ingest continues during a large cleanup. A cleanup that removes millions of rows still adds load to the database.
 
 - Turn on automatic cleanup soon after you install Kanchi.
-- Run it daily, so that each run deletes a small amount.
+- Run it daily, so that each run removes a small amount.
 - Select a time with few tasks.
 
-Only the Kanchi process that ingests events runs scheduled cleanups. A standby process on PostgreSQL or MySQL skips them, so two processes never start the same cleanup. **Run cleanup now** runs on the process that you reach.
+Only the Kanchi process that ingests events runs scheduled cleanups. A standby process on PostgreSQL or MySQL skips them, so two processes never start the same cleanup. **Clean up now** runs on the process that you reach.

@@ -38,7 +38,7 @@ The files contain placeholders in double braces. Replace each one before you app
 | Placeholder | File | Value |
 | --- | --- | --- |
 | `{{YOUR_K8S_NAMESPACE}}` | All | The namespace |
-| `{{KANCHI_VERSION}}` | `deploy.yml` | The image tag, for example `3.0.0`. Do not use `latest`. |
+| `{{KANCHI_VERSION}}` | `deploy.yml` | The image tag, for example `2.2.0`. Do not use `latest`. |
 | `{{YOUR_KANCHI_USER}}` | `deploy.yml` | The user name for basic sign-in |
 | `{{YOUR_KANCHI_HOST}}` | `deploy.yml`, `ingress.yml` | The DNS name of Kanchi |
 | `{{YOUR_POD_CIDR}}` | `deploy.yml` | The pod network of the cluster, for example `10.244.0.0/16` |
@@ -70,13 +70,13 @@ Then open `http://localhost:8765/ui`.
 - **PostgreSQL or MySQL.** Add `DATABASE_URL` to `kanchi-secret`. In `deploy.yml`, replace the plain `DATABASE_URL` value with a `secretKeyRef`. You then do not need `pvc.yml`. [Database](/docs/database/) lists the URL forms.
 - **Protected metrics.** Add `METRICS_AUTH_TOKEN` to the Secret and to the `env` list. [Metrics](/docs/metrics/) tells you more.
 - **A path prefix.** Set `KANCHI_ROOT_PATH`, for example `/kanchi`. The Ingress can forward the path with or without the prefix. [Behind a proxy](/docs/behind-a-proxy/) tells you more.
-- **Google or GitHub sign-in.** `OAUTH_REDIRECT_BASE_URL` is already `https://{{YOUR_KANCHI_HOST}}`. Add the provider settings and `ALLOWED_EMAIL_PATTERNS`. [Access](/docs/access/) tells you more.
+- **Google or GitHub sign-in.** `OAUTH_REDIRECT_BASE_URL` is already `https://{{YOUR_KANCHI_HOST}}`. Add the provider settings and `ALLOWED_EMAIL_PATTERNS`. Without the patterns, every Google or GitHub account with a verified e-mail address can sign in. [Access](/docs/access/#e-mail-patterns) tells you more.
 
 ## Keep one pod
 
 Keep `replicas: 1`.
 
-On PostgreSQL and MySQL, a second pod does not store events twice: only one pod reads events, and the other one waits. But the second pod sends no live updates and does not know the workers, the queues or the stuck tasks. A Service sends each browser to any pod, so some browsers get a UI without live data. [Ingest and health](/docs/ingest/) tells you more.
+On PostgreSQL and MySQL, a second pod does not store events twice: only one pod reads events, and the other one waits. But the second pod sends no live updates and does not know the workers or the queues. A Service sends each browser to any pod, so some browsers get a UI without live data. [Ingest and health](/docs/ingest/) tells you more.
 
 On SQLite, two pods must never run. `Recreate` makes sure of this during a rollout.
 
@@ -91,6 +91,7 @@ The probes call `/api/health`. It answers HTTP 200 also when Kanchi cannot reach
 - The broker URL moved into `kanchi-secret`, with `SESSION_SECRET_KEY` and `BASIC_AUTH_PASSWORD_HASH`. The hash replaces the plain-text `BASIC_AUTH_PASSWORD`.
 - `DATABASE_URL` now points at the volume. If your earlier pod ran without it, its SQLite database was inside the container and was not kept.
 - `FORWARDED_ALLOW_IPS` is new, with the placeholder `{{YOUR_POD_CIDR}}`.
+- `ALLOWED_HOSTS` is new. It lists the Ingress host, `localhost` and `127.0.0.1`.
 - The volume claim asks for `ReadWriteOnce`. An existing `ReadWriteMany` claim keeps working.
 - The Ingress uses `spec.ingressClassName` and TLS instead of the old class annotation and plain HTTP.
-- The container runs as user 10001 with a read-only root file system. This was not tested with the published image. If your nodes cannot run it so, relax the `securityContext` of the container.
+- The container runs as user 10001 with a read-only root file system. If your nodes cannot run it so, relax the `securityContext` of the container.

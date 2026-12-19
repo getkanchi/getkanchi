@@ -21,6 +21,8 @@ export interface Question {
   text: string;
   /** Picture name in src/assets/shots (without the theme). */
   shot: string;
+  /** The picture is wider than the column beside the question: it goes under it instead. */
+  wide?: boolean;
   alt: string;
   /** The next thing to do: the page of the docs that answers it in full. */
   action: Action;
@@ -41,12 +43,13 @@ export const QUESTIONS: Question[] = [
   {
     id: "task",
     question: "What happened to it?",
-    text: "Each task has its own page: arguments, result, traceback, events, and the retries and reruns that came from it. With the kanchi-sdk package, a long task reports its progress and steps.",
+    text: "A run opens beside the task list with its error, traceback, arguments, attempts and timeline, what it returned, and the reruns that came from it. Each run also has a page of its own. With the kanchi-sdk package, a long task reports its progress and steps.",
     shot: "task",
+    wide: true,
     alt: "The task list with a failed charge_subscription open beside it: GatewayTimeout after 10.0 s, one of 102 failures since 08:10, its arguments (an account, 4900 and timeout 10) and its three attempts of about 10 s each.",
     action: {
-      label: "The task page",
-      href: "/docs/find-a-task/#the-task-page",
+      label: "What a run shows",
+      href: "/docs/find-a-task/#the-run",
     },
   },
   {

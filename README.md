@@ -64,8 +64,9 @@ icon, and sits beside the name in the header and footer.
 
 **Questions with an answer and a next step.** Below the hero the page follows what someone asks when
 a task fails: what is failing, what happened, can I run it again safely, who already dealt with it,
-what if it happens again. Each answer sits beside the screen that shows it and ends in a link to the
-page of the docs that goes further; the setup section ends in the Start page, the specs in the
+what if it happens again. Each answer sits beside the screen that shows it (above it when the screen
+is wider than the column, as the task list with a run open is) and ends in a link to the page of the
+docs that goes further; the setup section ends in the Start page, the specs in the
 settings.
 
 **Docs are quieter.** The sidebar, search field and selected page look like the app's own

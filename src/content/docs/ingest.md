@@ -68,17 +68,13 @@ Set `KANCHI_EVENT_QUEUE_EXPIRES_SECONDS=0` to get a new queue for each connectio
 
 The installation ID is not a setting: the settings API does not show it, and you cannot change it there.
 
-The RabbitMQ side of ingest has not run against a real RabbitMQ yet. Only its tests with a simulated broker pass.
-
 ## The health endpoint
 
 `GET /api/health` needs no sign-in. It answers with HTTP 200 and a body such as:
 
 ```json
-{"status":"healthy","monitor_running":true,"broker_connected":true,"last_event_at":null,"workers_online":0,"workers":0,"connections":0,"uptime_seconds":5,"api_version":"0.1.0","tasks_recorded":false}
+{"status":"healthy","monitor_running":true,"broker_connected":true,"last_event_at":null,"workers_online":0,"workers":0,"connections":0,"uptime_seconds":5,"api_version":"0.1.0"}
 ```
-
-`tasks_recorded` says whether Kanchi has ever stored a task. The UI uses it to show the first-run checks on a new install. It is `null` when Kanchi cannot ask the database.
 
 `status` is `degraded` in these cases:
 
@@ -119,7 +115,7 @@ A process without the lock is a standby. It checks the lock every 15 seconds and
 A standby serves the API and the stored data, but:
 
 - It sends no live updates to the browsers that connect to it.
-- It does not know the workers, the queue depth or the stuck tasks.
+- It does not know the workers or the queue depth.
 - Its `/api/health` reports `degraded`.
 
 So a load balancer that sends browsers to a standby gives them a UI without live data. Run one process, and use a standby only to take over. On SQLite, there is no lock: run one process only.

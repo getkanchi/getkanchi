@@ -173,7 +173,7 @@ Celery shortens long arguments in its events. By default, it keeps 1024 characte
 
 ## The task page
 
-The task page shows one run on a page of its own, at `/ui/tasks/<task ID>`. To open it, click the task's name, or go to the address. On the **Dashboard**, a task under **Recent tasks** opens its task page.
+The task page shows the same run on a page of its own, at `/ui/tasks/<task ID>`. Kanchi links to it from **Recent tasks** on the **Dashboard**, from workflow runs, from the **Workers** page and from `{{task_url}}` in Slack messages. The run beside the list has an address of its own too, `/ui/runs?task=<task ID>`, which you can share.
 
 The back link **Tasks** goes to the task list.
 

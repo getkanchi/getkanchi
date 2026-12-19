@@ -153,7 +153,7 @@ Send a task from your app. For example:
 celery -A proj call proj.tasks.add --args='[2, 2]'
 ```
 
-Click **Tasks** in the sidebar. The list follows new events, and the new task appears at the top. Its state changes from **Received** to **Running**, then to **Success** or **Failed**. Click the row to see its arguments and, when it returned a value, its result. To open the task page, click the task's name, or go to `/ui/tasks/<task ID>`.
+Click **Tasks** in the sidebar. The list follows new events, and the new task appears at the top. Its state changes from **Received** to **Running**, then to **Success** or **Failed**. Click the row to see its arguments and, when it returned a value, its result. The address then ends in `?task=<task ID>`, so you can share it. The same run has a page of its own at `/ui/tasks/<task ID>`.
 
 The **Dashboard** then counts the failed tasks, the run time and the processed tasks, and lists the tasks that fail.
 

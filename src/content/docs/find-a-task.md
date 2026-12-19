@@ -31,7 +31,7 @@ The list has one row for each task. A row shows the latest state of the task.
 | Column | Value |
 | --- | --- |
 | Status | The state of the task |
-| Task | The task name. A rerun shows `rerun` after the name, a Celery retry `retry`. |
+| Task | The task name. A rerun from Kanchi shows `rerun` after the name, a retry by a workflow `retry`. |
 | Runtime | The run time that Celery reports |
 | Worker | The host name of the worker. Empty for a task that no worker has received yet. |
 | Time | The time of the latest event of the task |

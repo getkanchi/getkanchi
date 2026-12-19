@@ -8,7 +8,6 @@ import { allReleases, releaseHref } from "../lib/changelog";
 import {
   HEADLINE,
   INTRO,
-  PICTURE_NOTE,
   QUESTIONS,
   SETUP,
   SPECS,
@@ -76,7 +75,6 @@ const arrow = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" strok
           sizes="(min-width: 1200px) 1120px, calc(100vw - 2rem)"
           eager
         />
-        <figcaption class="note">{PICTURE_NOTE}</figcaption>
       </figure>
     </section>
 
@@ -217,11 +215,6 @@ const arrow = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" strok
   }
   .window :global(.shot) {
     max-width: none;
-  }
-  .note {
-    margin-top: 0.875rem;
-    font-size: var(--text-md);
-    color: var(--fg-subtle);
   }
   @keyframes enter {
     from {

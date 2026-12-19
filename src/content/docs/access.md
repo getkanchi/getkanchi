@@ -60,7 +60,7 @@ ALLOWED_ORIGINS=https://kanchi.example.com
 METRICS_AUTH_TOKEN=paste-another-random-value
 ```
 
-The compose file in the Kanchi repository passes most of these from `.env` already. `METRICS_AUTH_TOKEN` is not one of them: add `METRICS_AUTH_TOKEN: ${METRICS_AUTH_TOKEN}` to the `environment` section of `docker-compose.yaml`.
+Add each variable to the `environment` section of the `compose.yaml` from [Start](/docs/), for example `AUTH_ENABLED: ${AUTH_ENABLED}`. The `docker-compose.yaml` in the Kanchi repository passes most of them already. `METRICS_AUTH_TOKEN` is not one of them: add `METRICS_AUTH_TOKEN: ${METRICS_AUTH_TOKEN}` there.
 
 Keep `localhost` in `ALLOWED_HOSTS`. The health check of the container uses it.
 
@@ -86,7 +86,7 @@ Basic sign-in uses one user name and one password.
 4. Set `BASIC_AUTH_PASSWORD_HASH` to the output of step 1.
 5. Restart Kanchi.
 
-The hash contains `$` signs. Docker Compose reads `$` as the start of a variable. In a `.env` file, put the hash in single quotes. In `docker-compose.yaml`, write each `$` as `$$`.
+The hash contains `$` signs. Docker Compose reads `$` as the start of a variable. In a `.env` file, put the hash in single quotes. In a compose file, write each `$` as `$$`.
 
 `BASIC_AUTH_PASSWORD` takes the password as plain text. Use it only for a test.
 
